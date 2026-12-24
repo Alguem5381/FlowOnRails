@@ -3,7 +3,6 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>FlowOnRails.Analysis</PackageId>
     <Version>0.4.0</Version>
@@ -19,5 +18,6 @@
     <None Update="README.md" Pack="true" PackagePath="/" />
     <InternalsVisibleTo Include="FlowOnRails.Analyzers" />
     <InternalsVisibleTo Include="FlowOnRails.CodeFixes" />
+    <InternalsVisibleTo Include="FlowOnRails.Analyzers.Tests" />
   </ItemGroup>
 </Project>

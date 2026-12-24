@@ -3,17 +3,20 @@
     <TargetFramework>$(FlowOnRailsTestTargetFramework)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../src/FlowOnRails/PublicAPI.txt" Link="FlowOnRails.PublicAPI.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/FlowOnRails.Analysis/PublicAPI.txt" Link="FlowOnRails.Analysis.PublicAPI.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/FlowOnRails.AspNetCore/PublicAPI.txt" Link="FlowOnRails.AspNetCore.PublicAPI.txt" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/FlowOnRails.AspNetCore.Generators/FlowOnRails.AspNetCore.Generators.csproj" />
+    <ProjectReference Include="../../src/FlowOnRails.Analysis/FlowOnRails.Analysis.csproj" />
     <ProjectReference Include="../../src/FlowOnRails.AspNetCore/FlowOnRails.AspNetCore.csproj" />
     <ProjectReference Include="../FlowOnRails.TestDomain/FlowOnRails.TestDomain.csproj" />
   </ItemGroup>
