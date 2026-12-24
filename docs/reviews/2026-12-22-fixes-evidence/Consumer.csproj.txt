@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><FlowOnRailsEnableFlowAnalysis>true</FlowOnRailsEnableFlowAnalysis><NuGetAudit>false</NuGetAudit></PropertyGroup>
+<ItemGroup><PackageReference Include="FlowOnRails.AspNetCore" Version="0.2.0"/></ItemGroup>
+</Project>

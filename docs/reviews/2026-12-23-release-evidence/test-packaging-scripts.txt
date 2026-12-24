@@ -1,0 +1,13 @@
+..Validated contents of FlowOnRails.0.4.0.nupkg.
+Validated contents of FlowOnRails.Analysis.0.4.0.nupkg.
+Validated contents of FlowOnRails.AspNetCore.0.2.0.nupkg.
+.Validated contents of FlowOnRails.0.4.0.nupkg.
+Validated contents of FlowOnRails.Analysis.0.4.0.nupkg.
+.Validated contents of FlowOnRails.0.4.0.nupkg.
+Validated contents of FlowOnRails.Analysis.0.4.0.nupkg.
+Validated contents of FlowOnRails.AspNetCore.0.2.0.nupkg.
+.......
+----------------------------------------------------------------------
+Ran 11 tests in 0.741s
+
+OK

@@ -1,0 +1,36 @@
+[
+  {
+    "scenario": "compound",
+    "analysisErrors": [],
+    "HasUnknownErrors": false,
+    "MaySucceed": true,
+    "MayBeInvalid": false,
+    "limitations": [
+      "Callback or local-function effects are not fully tracked"
+    ],
+    "runtimeSuccess": false,
+    "runtimeError": "Failure"
+  },
+  {
+    "scenario": "increment",
+    "analysisErrors": [],
+    "HasUnknownErrors": false,
+    "MaySucceed": true,
+    "MayBeInvalid": false,
+    "limitations": [
+      "Callback or local-function effects are not fully tracked"
+    ],
+    "runtimeSuccess": false,
+    "runtimeError": "Failure"
+  },
+  {
+    "scenario": "event",
+    "analysisErrors": [],
+    "HasUnknownErrors": false,
+    "MaySucceed": true,
+    "MayBeInvalid": false,
+    "limitations": [],
+    "runtimeSuccess": false,
+    "runtimeError": "Failure"
+  }
+]

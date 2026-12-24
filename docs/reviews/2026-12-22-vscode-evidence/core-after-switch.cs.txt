@@ -1,0 +1,44 @@
+using FlowOnRails;
+
+Console.WriteLine(new CustomerReader().Read(false));
+
+public interface ICustomerReader
+{
+    [ResultsWith<AccessDenied>]
+    [ResultsWith<CustomerNotFound>]
+    RailFor<string> Read(bool denied);
+}
+
+public sealed class CustomerReader : ICustomerReader
+{
+    public RailFor<string> Read(bool denied) =>
+        denied ? new AccessDenied() : new CustomerNotFound(42);
+
+}
+
+public static class Checkout
+{
+    public static int Handle(ICustomerReader reader)
+    {
+        if (reader.Read(false).TryUnwrap(out var value, out var error))
+            return value.Length;
+
+        return error switch
+        {
+            CustomerNotFound => -1,
+            AccessDenied => throw new NotImplementedException(),
+            _ => -2
+        };
+    }
+
+    public static void Values()
+    {
+        var success = Rail.Ok(42);
+                _ = success.Map(value => value + 1);
+        var errorAsValue = Rail.Ok(new AccessDenied());
+        var failure = Rail.Fail<int>(new AccessDenied());
+    }
+}
+
+public sealed record AccessDenied : Error;
+public sealed record CustomerNotFound(int Id) : Error;

@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-23",
+  "branch": "release/0.5.0",
+  "baseCommit": "8d694708b76162d830c0d38f1ef8f037796f82c2",
+  "configuration": "Release",
+  "sdks": [
+    "10.0.100",
+    "11.0.100"
+  ],
+  "components": {
+    "net10": [
+      {
+        "assembly": "FlowOnRails.Tests.dll",
+        "total": 93,
+        "executed": 93,
+        "passed": 93,
+        "failed": 0,
+        "notExecuted": 0
+      },
+      {
+        "assembly": "FlowOnRails.PublicApi.Tests.dll",
+        "total": 709,
+        "executed": 709,
+        "passed": 709,
+        "failed": 0,
+        "notExecuted": 0
+      },
+      {
+        "assembly": "FlowOnRails.AspNetCore.Tests.dll",
+        "total": 111,
+        "executed": 111,
+        "passed": 111,
+        "failed": 0,
+        "notExecuted": 0
+      },
+      {
+        "assembly": "FlowOnRails.AspNetCore.Generators.Tests.dll",
+        "total": 185,
+        "executed": 185,
+        "passed": 185,
+        "failed": 0,
+        "notExecuted": 0
+      },
+      {
+        "assembly": "FlowOnRails.Analyzers.Tests.dll",
+        "total": 527,
+        "executed": 527,
+        "passed": 527,
+        "failed": 0,
+        "notExecuted": 0
+      }
+    ],
+    "net11": [
+      {
+        "assembly": "FlowOnRails.PublicApi.Tests.dll",
+        "total": 709,
+        "executed": 709,
+        "passed": 709,
+        "failed": 0,
+        "notExecuted": 0
+      },
+      {
+        "assembly": "FlowOnRails.Tests.dll",
+        "total": 93,
+        "executed": 93,
+        "passed": 93,
+        "failed": 0,
+        "notExecuted": 0
+      },
+      {
+        "assembly": "FlowOnRails.AspNetCore.Generators.Tests.dll",
+        "total": 185,
+        "executed": 185,
+        "passed": 185,
+        "failed": 0,
+        "notExecuted": 0
+      },
+      {
+        "assembly": "FlowOnRails.Analyzers.Tests.dll",
+        "total": 527,
+        "executed": 527,
+        "passed": 527,
+        "failed": 0,
+        "notExecuted": 0
+      },
+      {
+        "assembly": "FlowOnRails.AspNetCore.Tests.dll",
+        "total": 111,
+        "executed": 111,
+        "passed": 111,
+        "failed": 0,
+        "notExecuted": 0
+      }
+    ]
+  },
+  "publicationStatus": "not committed, pushed, tagged or published",
+  "localPackageHashes": {
+    "FlowOnRails.0.5.0.nupkg": "5677684f8e33bfda254df2cdf35742f928bddb300c1ab850ea2886b07de7613e",
+    "FlowOnRails.Analysis.0.5.0.nupkg": "6a2cc8efed58a268ed0222375d0785aaf96cf1dde831597857cbf93ccce5e95e",
+    "FlowOnRails.AspNetCore.0.3.0.nupkg": "2c3902f1430a7074525ca12676a930ab312edc11452c6c512db4c1634d6a12e6"
+  },
+  "steps": {
+    "restore-net10": {
+      "exitCode": 0
+    },
+    "build-net10": {
+      "exitCode": 0
+    },
+    "test-net10": {
+      "exitCode": 0
+    },
+    "test-packaging-scripts": {
+      "exitCode": 0
+    },
+    "pack-FlowOnRails": {
+      "exitCode": 0
+    },
+    "pack-FlowOnRails.Analysis": {
+      "exitCode": 0
+    },
+    "pack-FlowOnRails.AspNetCore": {
+      "exitCode": 0
+    },
+    "test-net11": {
+      "exitCode": 0
+    },
+    "consumers-net10-net11": {
+      "exitCode": 0
+    },
+    "consumers-runtime-async": {
+      "exitCode": 0
+    }
+  },
+  "packagingScriptTests": 11,
+  "consumerPackageHashes": {
+    "FlowOnRails.0.5.0.nupkg": {
+      "sha256": "4573523be06df360a21c8238dd93eec5c5813ce531864f5ce3e7bc02ad6cfcf2",
+      "dlls": {
+        "lib/net10.0/FlowOnRails.dll": "90539532c9d30ddb8814508246ccb22ef0b3bb96a5aa6997d4dc10f524a27686",
+        "analyzers/dotnet/cs/FlowOnRails.Analysis.dll": "60d83888149b1b47a880c90eb4be9e7f9ac436bf3f6aa9392b936b480f34f658",
+        "analyzers/dotnet/cs/FlowOnRails.Analyzers.dll": "073e919b07a5dee3f29a6f060ae9ec62b09835bffbdc66770d82945b5d230863",
+        "analyzers/dotnet/cs/FlowOnRails.CodeFixes.dll": "46fc6f7dd92ebd8d81c452dd55c7401ffb1de0ac4ed5a63b273249dbe990ac46"
+      }
+    },
+    "FlowOnRails.Analysis.0.5.0.nupkg": {
+      "sha256": "6a2cc8efed58a268ed0222375d0785aaf96cf1dde831597857cbf93ccce5e95e",
+      "dlls": {
+        "lib/netstandard2.0/FlowOnRails.Analysis.dll": "60d83888149b1b47a880c90eb4be9e7f9ac436bf3f6aa9392b936b480f34f658"
+      }
+    },
+    "FlowOnRails.AspNetCore.0.3.0.nupkg": {
+      "sha256": "2c3902f1430a7074525ca12676a930ab312edc11452c6c512db4c1634d6a12e6",
+      "dlls": {
+        "lib/net10.0/FlowOnRails.AspNetCore.dll": "2c57907cce2c6fd59266fa16c696dca60c1cf2433af5d29416135020bc7ba454",
+        "analyzers/dotnet/cs/FlowOnRails.AspNetCore.Generators.dll": "936418146dc25dac42c29c1801e6107bfb4bb3c24eb9176bbff8bf2d043d8739"
+      }
+    }
+  },
+  "readmeRepack": {
+    "binariesIdentical": true,
+    "readmeMatchesSource": true,
+    "packageStructureVerified": true,
+    "changedContent": "README.md and regenerated NuGet OPC relationship/core-properties metadata"
+  },
+  "tagSelection": {
+    "v0.5.0": "FlowOnRails.0.5.0.nupkg",
+    "analysis/v0.5.0": "FlowOnRails.Analysis.0.5.0.nupkg",
+    "aspnetcore/v0.3.0": "FlowOnRails.AspNetCore.0.3.0.nupkg"
+  },
+  "logHashes": {
+    "build-net10.txt": "a15e5c7e2090978114e208ebade4058c6626ac285e5ca8205e8ba621f11b8ef1",
+    "consumers-net10-net11.txt": "1403535f96339752d0e71121798119acc6f7286b4e9ded5196f8103705d5949c",
+    "consumers-runtime-async.txt": "7b480bcf04c044713c3c0367bd7fcfc76acf53e5e71683946b2a42cbb2c0aeda",
+    "test-net10.txt": "5abae6f2f99005a2341457667d8e6f318a21593822dcf38b019f8d15b6e9cfa4",
+    "test-net11.txt": "6e03697529cf3d07236f6438ee0622751c1120a886c7b096300c8a23dabc0a85",
+    "test-packaging-scripts.txt": "c7115895ee0bba09bde5a1d6f7f328e6c6328356151427709bbb84cc05d18656"
+  }
+}

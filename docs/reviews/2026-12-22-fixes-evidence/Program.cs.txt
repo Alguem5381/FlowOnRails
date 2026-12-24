@@ -1,0 +1,33 @@
+using FlowOnRails;
+using FlowOnRails.AspNetCore.Translation;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddFlowOnRailsVisibility(policy => policy.Global.For<AccessDenied>().TranslateEachType());
+builder.Services.AddApiProblems();
+var app = builder.Build();
+app.MapGet("/customer", () => new Reader().Read(true).ToHttpResult(Results.Ok));
+app.Run();
+
+public interface IReader
+{
+    [ResultsWith<AccessDenied>]
+    RailFor<string> Read(bool denied);
+}
+
+public sealed class Reader : IReader
+{
+    public RailFor<string> Read(bool denied) => denied ? new AccessDenied() : Rail.Ok("customer");
+}
+
+public static class Checkout
+{
+    public static int Handle(IReader reader)
+    {
+        if (reader.Read(true).TryUnwrap(out var value, out var error))
+            return value.Length;
+
+        return error switch { AccessDenied => throw new NotImplementedException(), _ => -1 };
+    }
+}
+
+public sealed record AccessDenied : Error;

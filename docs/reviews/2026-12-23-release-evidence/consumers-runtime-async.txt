@@ -1,0 +1,74 @@
+Validated contents of FlowOnRails.0.5.0.nupkg.
+Validated contents of FlowOnRails.Analysis.0.5.0.nupkg.
+Validated contents of FlowOnRails.AspNetCore.0.3.0.nupkg.
+Verifying net11.0, runtime async: True.
+11.0.100
+  Determining projects to restore...
+  Restored /tmp/flowonrails-packages-y8gm6vhg/net11.0/CoreConsumer/CoreConsumer.csproj (in 19 ms).
+  CoreConsumer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/CoreConsumer/bin/Release/net11.0/CoreConsumer.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.72
+Core package: success, failure, nullable Match and default equality passed.
+  Determining projects to restore...
+  Restored /tmp/flowonrails-packages-y8gm6vhg/net11.0/AspNetCoreConsumer/Producer/Producer.csproj (in 4 ms).
+  Restored /tmp/flowonrails-packages-y8gm6vhg/net11.0/AspNetCoreConsumer/AspNetCoreConsumer.csproj (in 24 ms).
+  Producer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AspNetCoreConsumer/Producer/bin/Release/net11.0/Producer.dll
+  AspNetCoreConsumer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AspNetCoreConsumer/bin/Release/net11.0/AspNetCoreConsumer.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:06.29
+ASP.NET Core package: seven HTTP/MVC checks passed.
+Packaged HTTP tools: FORHTTP004 and FORHTTP009 diagnostics passed.
+  Determining projects to restore...
+  Restored /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalyzerConsumer/Producer/Producer.csproj (in 5 ms).
+  Restored /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalyzerConsumer/AnalyzerConsumer.csproj (in 5 ms).
+  Producer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalyzerConsumer/Producer/bin/Release/net11.0/Producer.dll
+  AnalyzerConsumer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalyzerConsumer/bin/Release/net11.0/AnalyzerConsumer.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.89
+C# 15 unions, closed errors, collection arguments, labeled jumps, extension indexers and async passed.
+Packaged generator metadata present: True.
+  Producer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalyzerConsumer/Producer/bin/Release/net11.0/Producer.dll
+  AnalyzerConsumer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalyzerConsumer/bin/Release/net11.0/AnalyzerConsumer.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.35
+C# 15 unions, closed errors, collection arguments, labeled jumps, extension indexers and async passed.
+Packaged generator metadata present: False.
+  Producer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalyzerConsumer/Producer/bin/Release/net11.0/Producer.dll
+  AnalyzerConsumer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalyzerConsumer/bin/Release/net11.0/AnalyzerConsumer.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.21
+C# 15 unions, closed errors, collection arguments, labeled jumps, extension indexers and async passed.
+Packaged generator metadata present: False.
+Packaged analysis: explicit opt-in, default off and explicit false passed.
+  Determining projects to restore...
+  Restored /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalysisConsumer/AnalysisConsumer.csproj (in 2.45 sec).
+  AnalysisConsumer -> /tmp/flowonrails-packages-y8gm6vhg/net11.0/AnalysisConsumer/bin/Release/net11.0/AnalysisConsumer.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.18
+Packaged public analysis API passed without an IDE or Workspaces.
+Packaged API: 12 C# 15 summaries passed on Roslyn 5.12.0.0.
+Package verification passed (local packages).

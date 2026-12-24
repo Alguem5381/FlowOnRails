@@ -1,0 +1,3 @@
+using FlowOnRails;
+public sealed record DemoError : Error;
+public static class Subject { public static Rail Read() => Rail.Fail(new DemoError()); }

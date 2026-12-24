@@ -1,0 +1,20 @@
+[
+  {
+    "analysisRegisteredAsAnalyzer": false,
+    "diagnosticIds": [
+      "CS8785",
+      "CA1050",
+      "CA1050",
+      "AD0001"
+    ]
+  },
+  {
+    "analysisRegisteredAsAnalyzer": true,
+    "diagnosticIds": [
+      "CA1050",
+      "CA1050",
+      "FORFLOW001",
+      "FORFLOW002"
+    ]
+  }
+]

@@ -1,0 +1,20 @@
+  FlowOnRails.Analysis -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.Analysis/release/FlowOnRails.Analysis.dll
+  FlowOnRails.Analyzers -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.Analyzers/release/FlowOnRails.Analyzers.dll
+  FlowOnRails.AspNetCore.Generators -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.AspNetCore.Generators/release/FlowOnRails.AspNetCore.Generators.dll
+  FlowOnRails.CodeFixes -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.CodeFixes/release/FlowOnRails.CodeFixes.dll
+  FlowOnRails -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails/release/FlowOnRails.dll
+  FlowOnRails.TestDomain -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.TestDomain/release/FlowOnRails.TestDomain.dll
+  FlowOnRails.Analysis.Sample -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.Analysis.Sample/release/FlowOnRails.Analysis.Sample.dll
+  FlowOnRails.Tests -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.Tests/release/FlowOnRails.Tests.dll
+  FlowOnRails.PublicApi.Tests -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.PublicApi.Tests/release/FlowOnRails.PublicApi.Tests.dll
+  FlowOnRails.AspNetCore -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.AspNetCore/release/FlowOnRails.AspNetCore.dll
+  FlowOnRails.AspNetCore.Generators.Tests -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.AspNetCore.Generators.Tests/release/FlowOnRails.AspNetCore.Generators.Tests.dll
+  FlowOnRails.Analyzers.Tests -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.Analyzers.Tests/release/FlowOnRails.Analyzers.Tests.dll
+  FlowOnRails.AspNetCore.Tests -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.AspNetCore.Tests/release/FlowOnRails.AspNetCore.Tests.dll
+  FlowOnRails.AspNetCore.Sample -> /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.AspNetCore.Sample/release/FlowOnRails.AspNetCore.Sample.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:31.35

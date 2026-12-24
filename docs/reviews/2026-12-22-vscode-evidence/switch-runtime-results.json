@@ -1,0 +1,14 @@
+[
+  {
+    "stage": "before",
+    "exitCode": 0,
+    "stdout": "-2",
+    "stderr": ""
+  },
+  {
+    "stage": "after",
+    "exitCode": 0,
+    "stdout": "NotImplementedException",
+    "stderr": ""
+  }
+]

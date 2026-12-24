@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-22",
+  "vscode": "1.151.1",
+  "csharpExtension": "11.10.7",
+  "roslynServer": "5.14.0-1.26561.8",
+  "sdk": "10.0.116",
+  "target": "net10.0",
+  "settings": {
+    "dotnet.backgroundAnalysis.analyzerDiagnosticsScope": "fullSolution",
+    "dotnet.diagnostics.reportInformationAsHint": false
+  },
+  "screenshots": {
+    "ui-compact-message.png": "63599bf58a0b585c0562b79811b8ed4f5ad279ae13ce8fc138fc7c2165ad7496",
+    "ui-status-fixed.png": "93747957f1deca79a7a697a779f4ad38d73661928968e410cadbb8f3fc05a2e5",
+    "ui-switch-no-pending.png": "9eef25f81e41b900b8caef777b3f409f320fce9bd3d15e71a1bc82c31911d926",
+    "ui-switch-title.png": "939f9758fed15c34348febefcbffc45decd069c90a118b72045588f629b3bfdc",
+    "ui-switch-applied.png": "f9623b0816e59c02f1028dd189a9eab077412dfc354df2e2e044a754fbed9939"
+  },
+  "uiPackageHashes": {
+    "FlowOnRails.Analysis.0.4.0.nupkg": "5b582425711f1e1c926d38eb755baf84e86236503a74a71107f69d12b3e80793",
+    "FlowOnRails.AspNetCore.0.2.0.nupkg": "e3aee7dc1aed2abcb1a18a23c4c9fdf055d145f1f02cdf09a55b855480c3c363",
+    "FlowOnRails.0.4.0.nupkg": "ca7b03b3c012dd7c40b95112ddd68945895cd516b89e080c526cf9e73ed87570"
+  },
+  "projectReference": {
+    "warnings": 0,
+    "errors": 0,
+    "diagnosticIds": [
+      "FORFLOW001",
+      "FORFLOW002"
+    ],
+    "loaderFailures": []
+  },
+  "workspaceStopped": true,
+  "componentTests": {
+    "analysis-final": {
+      "total": 525,
+      "executed": 525,
+      "passed": 525,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    "implicit-final": {
+      "total": 15,
+      "executed": 15,
+      "passed": 15,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    "http-generators-final": {
+      "total": 185,
+      "executed": 185,
+      "passed": 185,
+      "failed": 0,
+      "notExecuted": 0
+    }
+  },
+  "uniqueTestCasesCovered": 712,
+  "validationScope": {
+    "configuration": "Release",
+    "framework": "net10.0",
+    "solutionSuite": false,
+    "net11Repeated": false
+  },
+  "uiEvidencePrecedesFinalInternalChanges": true,
+  "finalPackageHashes": {
+    "FlowOnRails.0.4.0.nupkg": "d7c4644310d64dea9d19468187f54a4b0c451225764ca09e05b9f161fb7a97b7",
+    "FlowOnRails.Analysis.0.4.0.nupkg": "ef00df97f755fd378e6dd820180572955ef527a25db91bfc1bd51296fe6e779c",
+    "FlowOnRails.AspNetCore.0.2.0.nupkg": "99ce31567190dbe5be31a8fa9ababaccb75040ce86f19c07ca4ad4808640931e"
+  },
+  "uniqueTestCasesCountedBy": "Union of testId values in the three final TRX reports",
+  "packageConsumers": {
+    "exitCode": 0,
+    "framework": "net10.0",
+    "core": true,
+    "httpMvcChecks": 7,
+    "httpDiagnostics": [
+      "FORHTTP004",
+      "FORHTTP009"
+    ],
+    "analyzerOptInModes": [
+      "enabled",
+      "default off",
+      "explicit false"
+    ],
+    "standaloneAnalysisApi": true,
+    "log": "package-verification.txt"
+  }
+}

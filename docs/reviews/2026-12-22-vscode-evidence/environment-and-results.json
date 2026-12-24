@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-22",
+  "branch": "release/0.4.0",
+  "testedArtifactKind": "locally packed NuGet packages, not project references",
+  "vscode": {
+    "version": "1.151.1",
+    "commit": "5333c1dd678257d8b3d71cbd683e0923ad2d3d0d",
+    "platform": "Linux x64"
+  },
+  "extensions": {
+    "ms-dotnettools.csharp": "11.10.7",
+    "ms-dotnettools.vscode-dotnet-runtime": "3.2.0"
+  },
+  "roslynLanguageServer": "5.14.0-1.26561.8+ce55309b0350c82e1b16db4d0468e151d2c7cf0e",
+  "sdk": "10.0.116",
+  "runtime": "10.0.16",
+  "defaultSettings": {
+    "dotnet.diagnostics.reportInformationAsHint": true,
+    "dotnet.backgroundAnalysis.analyzerDiagnosticsScope": "openFiles",
+    "dotnet.server.sourceGeneratorExecution": "Balanced"
+  },
+  "comparisons": {
+    "informationPanel": "reportInformationAsHint=false then language-server restart",
+    "httpLiveCoverage": "analyzerDiagnosticsScope=fullSolution then language-server restart"
+  },
+  "surface": {
+    "width": 1440,
+    "height": 1000,
+    "codeWindowWidth": 1440,
+    "codeWindowHeight": 900,
+    "theme": "Dark 2026"
+  },
+  "isolation": "hidden workspace display, disposable user-data/extensions and consumer projects; no production source changes",
+  "excludedExtensions": [
+    "C# Dev Kit",
+    "ReSharper",
+    "Error Lens",
+    "Error Gutters"
+  ],
+  "packages": {
+    "FlowOnRails.AspNetCore.0.2.0.nupkg": "d0e5eb3d0f774809b3cb89a6fc0357f8f2fe42b34fbb90c30fa187e98c101e04",
+    "FlowOnRails.0.4.0.nupkg": "02ab81a1ef7bf5b1dfae9346f9d2d30a2bf48cc846db768a5755597043b92ed1"
+  },
+  "screenshots": {
+    "01-autocomplete-rail.png": "a3d64f5f62b3ca27c45d48c8fe09a1f9e81b8438c4a816e0fcb21107f4500d9d",
+    "02-information-panel.png": "8bf5ed87a31a3877052d1bf09237b67a2cfab9603c76bffff1834a4123091d8d",
+    "03-resultswith-applied.png": "cf2378ecb7df1ddcfd22008606f564d0951cd6709d386efebffe18e53599f35e",
+    "04-switch-action.png": "6927c1d26234330986818243ed9b92d606d6cf0b2c48d5b638a122a62232e87c",
+    "05-open-contract-hover.png": "9b2b9a22f0964086ec07412b5c08d9e6117f50faaab4965971f41954365f999a",
+    "06-async-name-discovery.png": "472e5f44bbddeb851d3599be0cb47b1a11d570ec7715818f6dd0eedbfa3d1f39",
+    "07-async-import-action.png": "d7ab0a18a7d440c17dc593200767e326392d3710d41973ffd979f1318f3b7827",
+    "08-default-hover-empty-panel.png": "51dbf7c1e6843a1bfd1ade3108b7bed9a8ee99569aaebf832a442cf68445d5bd",
+    "09-default-resultswith-action.png": "ca11b76ebf3c73407883bc5ae7380fb7392f59beb4c5929fe5e716829099c134",
+    "10-http-status-location.png": "4a37b5594f78500f018b987e8afc7dad394567707282d408ffefa1d29810c55f",
+    "11-http-openfiles.png": "8bd1710ec4d169e52b39f289e87456614f34d652832e90aab77d6f57ce685eb7",
+    "12-http-fullsolution.png": "d2a134c2b9f0cff0e3a743cdf3fac615e24d508a1f750c639ad92a2f5b879fac",
+    "13-http-warning-hover.png": "a71db3af20a5fbfca32eafbd901ec2b0c57a8e449a6e50aed350f4e50607eac1",
+    "14-http-map-added.png": "2d65b273f9f8df7e57f6e411fe0415fddcbfbcd8bbc278a269a0ba6129327c62",
+    "15-generated-registration.png": "b498770b71783474275436b3376701407038b8e7cdceb76da3fb2e4491ccb8ea"
+  },
+  "workspaceStopped": true,
+  "functionalChecks": {
+    "coreBuildAfterAsyncImport": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "httpWithoutExactMap": {
+      "warnings": [
+        "FORHTTP009"
+      ],
+      "errors": 0,
+      "httpStatus": 500
+    },
+    "httpWithExactMap": {
+      "warnings": 0,
+      "errors": 0,
+      "httpStatus": 404
+    },
+    "switchBeforeAfter": [
+      "-2",
+      "NotImplementedException"
+    ]
+  }
+}

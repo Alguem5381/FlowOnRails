@@ -1,0 +1,40 @@
+Test run for /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.Analyzers.Tests/release/FlowOnRails.Analyzers.Tests.dll (.NETCoreApp,Version=v10.0)
+Test run for /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.AspNetCore.Tests/release/FlowOnRails.AspNetCore.Tests.dll (.NETCoreApp,Version=v10.0)
+Test run for /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.AspNetCore.Generators.Tests/release/FlowOnRails.AspNetCore.Generators.Tests.dll (.NETCoreApp,Version=v10.0)
+Test run for /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.Tests/release/FlowOnRails.Tests.dll (.NETCoreApp,Version=v10.0)
+Test run for /tmp/flowonrails-publish-2026-12-23/sdk10/bin/FlowOnRails.PublicApi.Tests/release/FlowOnRails.PublicApi.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)VSTest version 18.0.1 (x64)VSTest version 18.0.1 (x64)
+
+
+VSTest version 18.0.1 (x64)VSTest version 18.0.1 (x64)
+
+
+
+
+
+
+Starting test execution, please wait...
+Starting test execution, please wait...
+Starting test execution, please wait...
+Starting test execution, please wait...Starting test execution, please wait...
+
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+Results File: /tmp/flowonrails-publish-2026-12-23/results-net10/_julio-notebook_2026-12-23_20_38_01.trx
+
+Passed!  - Failed:     0, Passed:    93, Skipped:     0, Total:    93, Duration: 418 ms - FlowOnRails.Tests.dll (net10.0)
+Results File: /tmp/flowonrails-publish-2026-12-23/results-net10/_julio-notebook_2026-12-23_20_38_01[1].trx
+
+Passed!  - Failed:     0, Passed:   709, Skipped:     0, Total:   709, Duration: 890 ms - FlowOnRails.PublicApi.Tests.dll (net10.0)
+Results File: /tmp/flowonrails-publish-2026-12-23/results-net10/_julio-notebook_2026-12-23_20_38_01[2].trx
+
+Passed!  - Failed:     0, Passed:   111, Skipped:     0, Total:   111, Duration: 2 s - FlowOnRails.AspNetCore.Tests.dll (net10.0)
+Results File: /tmp/flowonrails-publish-2026-12-23/results-net10/_julio-notebook_2026-12-23_20_38_03.trx
+
+Passed!  - Failed:     0, Passed:   185, Skipped:     0, Total:   185, Duration: 46 s - FlowOnRails.AspNetCore.Generators.Tests.dll (net10.0)
+Results File: /tmp/flowonrails-publish-2026-12-23/results-net10/_julio-notebook_2026-12-23_20_38_05.trx
+
+Passed!  - Failed:     0, Passed:   527, Skipped:     0, Total:   527, Duration: 48 s - FlowOnRails.Analyzers.Tests.dll (net10.0)

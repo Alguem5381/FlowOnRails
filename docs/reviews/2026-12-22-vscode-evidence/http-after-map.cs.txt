@@ -1,0 +1,16 @@
+using FlowOnRails.AspNetCore.Translation;
+
+public static partial class ApiProblems
+{
+    [HttpProblem(404)]
+    private static void Missing(ProblemBuilder<MissingCustomer> problem)
+    {
+        problem.Title("Customer not found");
+    }
+
+    [HttpProblem(404)]
+    private static void Denied(ProblemBuilder<AccessDenied> problem)
+    {
+        problem.Title("Access denied");
+    }
+}

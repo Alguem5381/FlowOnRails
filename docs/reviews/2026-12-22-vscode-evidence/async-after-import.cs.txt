@@ -1,0 +1,14 @@
+using FlowOnRails;
+using FlowOnRails.Extensions.Tasks;
+
+public static class AsyncJourney
+{
+    public static Task<RailFor<string>> ReadAsync() =>
+        Task.FromResult<RailFor<string>>(Rail.Ok("customer"));
+
+    public static Task<RailFor<int>> LengthAsync()
+    {
+        var pending = ReadAsync();
+        return pending.MapAsync(value => value.Length);
+    }
+}

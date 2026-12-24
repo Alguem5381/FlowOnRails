@@ -1,0 +1,151 @@
+{
+  "core": [
+    {
+      "id": "FORFLOW001",
+      "level": "note",
+      "message": "No known error types were identified for this method.\n\nOther error types may be returned.\n\nAn uninitialized rail may also be returned.\n\nAnalysis limits:\n    Interface contracts may return additional errors.",
+      "locations": [
+        {
+          "resultFile": {
+            "uri": "file:///tmp/flowonrails-vscode-ux/consumer/Program.cs",
+            "region": {
+              "startLine": 7,
+              "startColumn": 21,
+              "endLine": 7,
+              "endColumn": 25
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FORFLOW001",
+      "level": "note",
+      "message": "This method may return errors:\n\nAccessDenied\nCustomerNotFound\n\nNo additional error types were found in the supported flow.\n\nSome conditions could not be determined, so the list of possible errors may be broader than necessary.",
+      "locations": [
+        {
+          "resultFile": {
+            "uri": "file:///tmp/flowonrails-vscode-ux/consumer/Program.cs",
+            "region": {
+              "startLine": 12,
+              "startColumn": 28,
+              "endLine": 12,
+              "endColumn": 32
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FORFLOW002",
+      "level": "note",
+      "message": "No known error types were identified for this call.\n\nOther error types may be returned.\n\nAn uninitialized rail may also be returned.\n\nAnalysis limits:\n    Interface or virtual dispatch may return additional errors.",
+      "locations": [
+        {
+          "resultFile": {
+            "uri": "file:///tmp/flowonrails-vscode-ux/consumer/Program.cs",
+            "region": {
+              "startLine": 21,
+              "startColumn": 20,
+              "endLine": 21,
+              "endColumn": 24
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FORFLOW002",
+      "level": "note",
+      "message": "This call may return errors:\n\nCustomerNotFound\n\nNo additional error types were found in the supported flow.",
+      "locations": [
+        {
+          "resultFile": {
+            "uri": "file:///tmp/flowonrails-vscode-ux/consumer/Program.cs",
+            "region": {
+              "startLine": 3,
+              "startColumn": 40,
+              "endLine": 3,
+              "endColumn": 44
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FORFLOW002",
+      "level": "note",
+      "message": "No returned errors were identified for this call.",
+      "locations": [
+        {
+          "resultFile": {
+            "uri": "file:///tmp/flowonrails-vscode-ux/consumer/Program.cs",
+            "region": {
+              "startLine": 34,
+              "startColumn": 29,
+              "endLine": 34,
+              "endColumn": 32
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FORFLOW002",
+      "level": "note",
+      "message": "This call creates a successful rail with an Error as its value. The Error is carried as a success value, not as a returned failure.",
+      "locations": [
+        {
+          "resultFile": {
+            "uri": "file:///tmp/flowonrails-vscode-ux/consumer/Program.cs",
+            "region": {
+              "startLine": 35,
+              "startColumn": 33,
+              "endLine": 35,
+              "endColumn": 35
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FORFLOW002",
+      "level": "note",
+      "message": "This call may return errors:\n\nAccessDenied\n\nNo additional error types were found in the supported flow.",
+      "locations": [
+        {
+          "resultFile": {
+            "uri": "file:///tmp/flowonrails-vscode-ux/consumer/Program.cs",
+            "region": {
+              "startLine": 36,
+              "startColumn": 28,
+              "endLine": 36,
+              "endColumn": 32
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "http-before-map": [
+    {
+      "id": "FORHTTP009",
+      "level": "warning",
+      "message": "Endpoint error 'MissingCustomer' requires a specific HTTP translation but no authorized mapping is configured. Register a mapping or select a generic visibility rule.",
+      "locations": [
+        {
+          "resultFile": {
+            "uri": "file:///tmp/flowonrails-vscode-ux/http-consumer/Program.cs",
+            "region": {
+              "startLine": 10,
+              "startColumn": 31,
+              "endLine": 10,
+              "endColumn": 78
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "http-after-map": []
+}

@@ -1,0 +1,39 @@
+B01 Foreign CompilationReference handler
+warning AD0001: Analyzer 'FlowOnRails.AspNetCore.Generators.EndpointMappingAnalyzer' threw an exception of type 'System.ArgumentException' with message 'SyntaxTree is not part of the compilation (Parameter 'syntaxTree')'.
+Exception occurred with following context:
+Compilation: Consumer
+
+System.ArgumentException: SyntaxTree is not part of the compilation (Parameter 'syntaxTree')
+   at Microsoft.CodeAnalysis.CSharp.CSharpCompilation.GetSemanticModel(SyntaxTree syntaxTree, SemanticModelOptions options)
+   at Microsoft.CodeAnalysis.CSharp.CSharpCompilation.CommonGetSemanticModel(SyntaxTree syntaxTree, SemanticModelOptions options)
+   at Microsoft.CodeAnalysis.Compilation.GetSemanticModel(SyntaxTree syntaxTree, SemanticModelOptions options)
+   at Microsoft.CodeAnalysis.Compilation.GetSemanticModel(SyntaxTree syntaxTree, Boolean ignoreAccessibility)
+   at FlowOnRails.AspNetCore.Generators.EndpointMappingAnalyzer.Inspection.ReadEndpoint(InvocationExpressionSyntax map, SemanticModel model) in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.AspNetCore.Generators/EndpointMappingAnalyzer.cs:line 484
+   at FlowOnRails.AspNetCore.Generators.EndpointMappingAnalyzer.Inspection.InspectMinimalEndpoints() in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.AspNetCore.Generators/EndpointMappingAnalyzer.cs:line 118
+   at FlowOnRails.AspNetCore.Generators.EndpointMappingAnalyzer.Inspection.Run() in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.AspNetCore.Generators/EndpointMappingAnalyzer.cs:line 65
+   at FlowOnRails.AspNetCore.Generators.EndpointMappingAnalyzer.<>c.<Initialize>b__4_0(CompilationAnalysisContext compilationContext) in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.AspNetCore.Generators/EndpointMappingAnalyzer.cs:line 41
+   at Microsoft.CodeAnalysis.Diagnostics.AnalyzerExecutor.<>c.<ExecuteCompilationActions>b__47_1(ValueTuple`2 data)
+   at Microsoft.CodeAnalysis.Diagnostics.AnalyzerExecutor.ExecuteAndCatchIfThrows_NoLock[TArg](DiagnosticAnalyzer analyzer, Action`1 analyze, TArg argument, Nullable`1 info, CancellationToken cancellationToken)
+-----
+
+Suppress the following diagnostics to disable this analyzer: FORHTTP009, FORHTTP010
+B03 Named arguments=False
+NamedFalse.cs(16,31): warning FORHTTP009: Endpoint error 'E' requires a specific HTTP translation but no authorized mapping is configured. Register a mapping or select a generic visibility rule.
+B03 Named arguments=True
+NamedTrue.cs(16,9): info FORHTTP010: HTTP translation coverage could not be fully checked: the route handler body is unavailable. Use statically resolvable configuration and supported endpoint flow to enable the remaining checks.
+B02 Codec uneven output arrays
+System.IndexOutOfRangeException: Index was outside the bounds of the array.
+   at System.Collections.Immutable.ImmutableArray`1.get_Item(Int32 index)
+   at FlowOnRails.Analysis.Internal.SummaryCodec.<>c__DisplayClass5_0.<Join>b__0(FlowValue output, Int32 parameterIndex) in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.Analysis/Internal/SummaryCodec.cs:line 168
+   at System.Linq.Enumerable.SelectIterator[TSource,TResult](IEnumerable`1 source, Func`3 selector)+MoveNext()
+   at System.Linq.Enumerable.<ToArray>g__EnumerableToArray|324_0[TSource](IEnumerable`1 source)
+   at FlowOnRails.Analysis.Internal.SummaryCodec.Join(MethodFlowResult first, MethodFlowResult second) in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.Analysis/Internal/SummaryCodec.cs:line 165
+   at FlowOnRails.Analysis.Internal.SummaryCodec.Decode(String payload, IMethodSymbol method, FlowValue[] arguments, LibrarySymbols symbols, Int32 version) in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.Analysis/Internal/SummaryCodec.cs:line 82
+   at FlowOnRails.Analysis.Internal.MetadataSummaries.Read(IMethodSymbol method, FlowValue[] arguments, ErrorFlowLimitation& limitation) in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.Analysis/Internal/MetadataSummaries.cs:line 77
+   at FlowOnRails.Analysis.ErrorFlowAnalysis.AnalyzeMethod(IMethodSymbol method, CancellationToken cancellationToken) in /home/julio/Documentos/Programming/csharp/My_Projects/Results/src/FlowOnRails.Analysis/ErrorFlowAnalysis.cs:line 121
+   at Program.<>c__DisplayClass0_0.<<Main>$>g__ProbeMetadataOutputs|6() in /home/julio/Documentos/Programming/csharp/My_Projects/Results/docs/reviews/2026-11-30-evidencias/Program.cs:line 139
+B04 Switch observation nested bodies
+Nested=False missing=E
+Nested=True missing=
+A01 Match nullable signature
+MatchNullable.cs(6,31): warning CS8714: The type 'string?' cannot be used as type parameter 'TNext' in the generic type or method 'RailFor<int>.Match<TNext>(Func<int, TNext>, Func<Error, TNext>)'. Nullability of type argument 'string?' doesn't match 'notnull' constraint.

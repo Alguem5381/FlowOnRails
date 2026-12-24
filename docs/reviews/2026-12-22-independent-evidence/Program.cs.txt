@@ -1,0 +1,84 @@
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Text.Json;
+using FlowOnRails;
+using FlowOnRails.Analysis;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+    .Append(typeof(Rail).Assembly.Location).Distinct().Select(path => MetadataReference.CreateFromFile(path));
+var cases = new Dictionary<string, string>
+{
+    ["compound"] = """
+        public sealed class Counter {
+            public static Action? Callback;
+            public static Counter operator +(Counter counter, int increment) { Callback?.Invoke(); return counter; }
+        }
+        public static class Subject {
+            public static Rail Read() {
+                var count = new Counter();
+                Rail rail = default;
+                Counter.Callback = () => rail = Rail.Fail(new Failure());
+                rail = Rail.Ok();
+                count += 1;
+                return rail;
+            }
+        }
+        """,
+    ["increment"] = """
+        public sealed class Counter {
+            public static Action? Callback;
+            public static Counter operator ++(Counter counter) { Callback?.Invoke(); return counter; }
+        }
+        public static class Subject {
+            public static Rail Read() {
+                var count = new Counter();
+                Rail rail = default;
+                Counter.Callback = () => rail = Rail.Fail(new Failure());
+                rail = Rail.Ok();
+                count++;
+                return rail;
+            }
+        }
+        """,
+    ["event"] = """
+        public sealed class Trigger {
+            public event Action Run { add => value(); remove { } }
+        }
+        public static class Subject {
+            public static Rail Read() {
+                var trigger = new Trigger();
+                var rail = Rail.Ok();
+                trigger.Run += () => rail = Rail.Fail(new Failure());
+                return rail;
+            }
+        }
+        """
+};
+foreach (var (name, body) in cases)
+{
+    var source = "using System; using FlowOnRails; public sealed record Failure : Error; " + body;
+    var compilation = CSharpCompilation.Create("Repro_" + name,
+        [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp14))], references,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+    var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+    if (errors.Length != 0) throw new Exception(string.Join("\n", errors.Select(d => d.ToString())));
+    var method = compilation.GetTypeByMetadataName("Subject")!.GetMembers("Read").OfType<IMethodSymbol>().Single();
+    var summary = new ErrorFlowAnalysis(compilation).AnalyzeMethod(method);
+    using var buffer = new MemoryStream();
+    var emitted = compilation.Emit(buffer);
+    if (!emitted.Success) throw new Exception(string.Join("\n", emitted.Diagnostics));
+    buffer.Position = 0;
+    var assembly = AssemblyLoadContext.Default.LoadFromStream(buffer);
+    var result = (Rail)assembly.GetType("Subject")!.GetMethod("Read")!.Invoke(null, null)!;
+    result.TryUnwrap(out var error);
+    Console.WriteLine(JsonSerializer.Serialize(new {
+        scenario = name,
+        analysisErrors = summary.KnownErrorTypes.Select(t => t.Name).ToArray(),
+        summary.HasUnknownErrors, summary.MaySucceed, summary.MayBeInvalid,
+        limitations = summary.Limitations.ToArray(),
+        runtimeSuccess = result.IsSuccess,
+        runtimeError = error?.GetType().Name
+    }));
+}

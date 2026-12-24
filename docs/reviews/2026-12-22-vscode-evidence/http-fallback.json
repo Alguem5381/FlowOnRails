@@ -1,0 +1,9 @@
+{
+  "status": 500,
+  "contentType": "application/problem+json",
+  "body": {
+    "type": "about:blank",
+    "title": "Internal Server Error",
+    "status": 500
+  }
+}
