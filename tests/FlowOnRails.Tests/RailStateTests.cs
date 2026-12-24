@@ -21,10 +21,8 @@ public class RailStateTests
         Assert.Throws<InvalidOperationException>(() => valued.Recover(_ => ++calls));
         Assert.Throws<InvalidOperationException>(() => plain.RecoverWith(_ => { calls++; return Rail.Ok(); }));
         Assert.Throws<InvalidOperationException>(() => { Rail ignored = valued; });
-        Assert.Throws<InvalidOperationException>(() => plain.GetHashCode());
-        Assert.Throws<InvalidOperationException>(() => valued.GetHashCode());
-        Assert.Throws<InvalidOperationException>(() => plain.Equals(Rail.Ok()));
-        Assert.Throws<InvalidOperationException>(() => Rail.Ok(1).Equals(valued));
+        Assert.Throws<InvalidOperationException>(() => plain.Match(() => ++calls, _ => ++calls));
+        Assert.Throws<InvalidOperationException>(() => valued.Match(_ => ++calls, _ => ++calls));
         Assert.Equal(0, calls);
     }
 
@@ -67,5 +65,47 @@ public class RailStateTests
         Assert.Equal(Rail.Ok(42).GetHashCode(), Rail.Ok(42).GetHashCode());
         Assert.NotEqual(Rail.Ok(42), Rail.Ok(7));
         Assert.NotEqual(Rail.Ok(), Rail.Fail(error));
+    }
+
+    [Fact]
+    public void DefaultEquality_IsTotalAndWorksAsACollectionKey()
+    {
+        var error = new DomainError("failed");
+        var plain = default(Rail);
+        var valued = default(RailFor<int>);
+
+        Assert.True(plain == default(Rail));
+        Assert.False(plain != default(Rail));
+        Assert.True(valued == default(RailFor<int>));
+        Assert.False(valued != default(RailFor<int>));
+        Assert.True(plain.Equals((object)default(Rail)));
+        Assert.True(valued.Equals((object)default(RailFor<int>)));
+        Assert.False(valued.Equals((object)default(RailFor<string>)));
+        Assert.False(plain.Equals((object)valued));
+        Assert.False(plain.Equals((object?)null));
+        Assert.False(valued.Equals((object?)null));
+
+        foreach (var valid in new[] { Rail.Ok(), Rail.Fail(error) })
+        {
+            Assert.False(plain == valid);
+            Assert.False(valid == plain);
+            Assert.True(plain != valid);
+            Assert.True(valid != plain);
+        }
+
+        foreach (var valid in new[] { Rail.Ok(0), Rail.Fail<int>(error) })
+        {
+            Assert.False(valued == valid);
+            Assert.False(valid == valued);
+            Assert.True(valued != valid);
+            Assert.True(valid != valued);
+        }
+
+        var plainKeys = new Dictionary<Rail, string> { [plain] = "uninitialized" };
+        var valuedKeys = new Dictionary<RailFor<int>, string> { [valued] = "uninitialized" };
+        Assert.Equal("uninitialized", plainKeys[default]);
+        Assert.Equal("uninitialized", valuedKeys[default]);
+        Assert.Equal(default(Rail).GetHashCode(), plain.GetHashCode());
+        Assert.Equal(default(RailFor<int>).GetHashCode(), valued.GetHashCode());
     }
 }

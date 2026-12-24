@@ -83,24 +83,6 @@ public static class TaskExtensions
         }
 
         /// <summary>
-        /// Matches the rail asynchronously and returns a value based on success or failure.
-        /// </summary>
-        /// <example>
-        /// <code>
-        /// return await GetResultAsync().MatchAsync(
-        ///     onSuccess: () => Results.Ok(),
-        ///     onFailure: error => Results.BadRequest(error)
-        /// );
-        /// </code>
-        /// </example>
-        public async Task<TNext> MatchAsync<TNext>(Func<TNext> onSuccess, Func<Error, TNext> onFailure)
-            where TNext : notnull
-        {
-            var rail = await task.ConfigureAwait(false);
-            return rail.Match(onSuccess, onFailure);
-        }
-
-            /// <summary>
         /// Binds the rail to another asynchronous operation if successful.
         /// </summary>
         /// <example>
@@ -244,5 +226,22 @@ public static class TaskExtensions
             var error = await errorMapper(rail.Error).ConfigureAwait(false);
             return rail.MapError(_ => error);
         }
+    }
+
+    /// <summary>
+    /// Awaits the source and returns the selected synchronous callback result, which may be null.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// return await GetResultAsync().MatchAsync(
+    ///     onSuccess: () => Results.Ok(),
+    ///     onFailure: error => Results.BadRequest(error)
+    /// );
+    /// </code>
+    /// </example>
+    public static async Task<TNext> MatchAsync<TNext>(this Task<Rail> task, Func<TNext> onSuccess, Func<Error, TNext> onFailure)
+    {
+        var rail = await task.ConfigureAwait(false);
+        return rail.Match(onSuccess, onFailure);
     }
 }

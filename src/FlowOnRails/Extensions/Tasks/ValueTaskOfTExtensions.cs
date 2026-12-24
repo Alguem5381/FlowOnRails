@@ -1,6 +1,6 @@
-namespace FlowOnRails.Extensions.Tasks;
-
 using FlowOnRails;
+
+namespace FlowOnRails.Extensions.Tasks;
 
 /// <summary>
 /// Provides extension methods for <see cref="ValueTask{TResult}"/> to chain operations.
@@ -83,16 +83,6 @@ public static class ValueTaskOfTExtensions
         }
 
         /// <summary>
-        /// Matches the rail asynchronously and returns a value based on success or failure.
-        /// </summary>
-        public async ValueTask<TNext> MatchAsync<TNext>(Func<TValue, TNext> onSuccess, Func<Error, TNext> onFailure)
-            where TNext : notnull
-        {
-            var rail = await task.ConfigureAwait(false);
-            return rail.Match(onSuccess, onFailure);
-        }
-
-            /// <summary>
         /// Binds the rail to another asynchronous operation if successful.
         /// </summary>
         public async ValueTask<RailFor<TOut>> BindAsync<TOut>(Func<TValue, ValueTask<RailFor<TOut>>> bind)
@@ -101,19 +91,6 @@ public static class ValueTaskOfTExtensions
             var rail = await task.ConfigureAwait(false);
             if (rail.IsFailure)
                 return RailFor<TOut>.Fail(rail.Error);
-
-            var next = await bind(rail.Value).ConfigureAwait(false);
-            return rail.Bind(_ => next);
-        }
-
-        /// <summary>
-        /// Binds the rail to another asynchronous operation if successful.
-        /// </summary>
-        public async ValueTask<Rail> BindAsync(Func<TValue, ValueTask<Rail>> bind)
-        {
-            var rail = await task.ConfigureAwait(false);
-            if (rail.IsFailure)
-                return Rail.Fail(rail.Error);
 
             var next = await bind(rail.Value).ConfigureAwait(false);
             return rail.Bind(_ => next);
@@ -245,5 +222,33 @@ public static class ValueTaskOfTExtensions
             var error = await errorMapper(rail.Error).ConfigureAwait(false);
             return rail.MapError(_ => error);
         }
+    }
+
+    // Conventional extensions preserve generic nullable constraints consistently
+    // across SDK 10 and SDK 11, including callers using the static method form.
+    /// <summary>
+    /// Binds the rail to another asynchronous operation if successful.
+    /// </summary>
+    public static async ValueTask<Rail> BindAsync<TValue>(this ValueTask<RailFor<TValue>> task, Func<TValue, ValueTask<Rail>> bind)
+        where TValue : notnull
+    {
+        var rail = await task.ConfigureAwait(false);
+
+        if (rail.IsFailure)
+            return Rail.Fail(rail.Error);
+
+        var next = await bind(rail.Value).ConfigureAwait(false);
+        return rail.Bind(_ => next);
+    }
+
+    /// <summary>
+    /// Awaits the source and returns the selected synchronous callback result, which may be null.
+    /// </summary>
+    public static async ValueTask<TNext> MatchAsync<TValue, TNext>(this ValueTask<RailFor<TValue>> task, Func<TValue, TNext> onSuccess, Func<Error, TNext> onFailure)
+        where TValue : notnull
+    {
+        var rail = await task.ConfigureAwait(false);
+
+        return rail.Match(onSuccess, onFailure);
     }
 }

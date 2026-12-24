@@ -1,6 +1,6 @@
-namespace FlowOnRails.Extensions.Tasks;
-
 using FlowOnRails;
+
+namespace FlowOnRails.Extensions.Tasks;
 
 /// <summary>
 /// Provides extension methods for <see cref="ValueTask{Rail}"/> to chain operations.
@@ -61,38 +61,6 @@ public static class ValueTaskExtensions
         }
 
         /// <summary>
-        /// Checks another operation on success, preserving the source value, if any, and propagating failure.
-        /// </summary>
-        public async ValueTask<Rail> CheckAsync<TChecked>(Func<RailFor<TChecked>> check)
-            where TChecked : notnull
-        {
-            var rail = await task.ConfigureAwait(false);
-            return rail.Check(check);
-        }
-
-        /// <summary>
-        /// Checks another operation on success, preserving the source value, if any, and propagating failure.
-        /// </summary>
-        public async ValueTask<Rail> CheckAsync<TChecked>(Func<ValueTask<RailFor<TChecked>>> check)
-            where TChecked : notnull
-        {
-            var rail = await task.ConfigureAwait(false);
-            if (rail.IsFailure) return rail;
-            var next = await check().ConfigureAwait(false);
-            return rail.Check(() => next);
-        }
-
-        /// <summary>
-        /// Matches the rail asynchronously and returns a value based on success or failure.
-        /// </summary>
-        public async ValueTask<TNext> MatchAsync<TNext>(Func<TNext> onSuccess, Func<Error, TNext> onFailure)
-            where TNext : notnull
-        {
-            var rail = await task.ConfigureAwait(false);
-            return rail.Match(onSuccess, onFailure);
-        }
-
-            /// <summary>
         /// Binds the rail to another asynchronous operation if successful.
         /// </summary>
         public async ValueTask<Rail> BindAsync(Func<ValueTask<Rail>> bind)
@@ -100,20 +68,6 @@ public static class ValueTaskExtensions
             var rail = await task.ConfigureAwait(false);
             if (rail.IsFailure)
                 return rail;
-
-            var next = await bind().ConfigureAwait(false);
-            return rail.Bind(() => next);
-        }
-
-        /// <summary>
-        /// Binds the rail to another asynchronous operation if successful.
-        /// </summary>
-        public async ValueTask<RailFor<TOut>> BindAsync<TOut>(Func<ValueTask<RailFor<TOut>>> bind)
-            where TOut : notnull
-        {
-            var rail = await task.ConfigureAwait(false);
-            if (rail.IsFailure)
-                return RailFor<TOut>.Fail(rail.Error);
 
             var next = await bind().ConfigureAwait(false);
             return rail.Bind(() => next);
@@ -167,7 +121,7 @@ public static class ValueTaskExtensions
             return rail;
         }
 
-            /// <summary>
+        /// <summary>
         /// Replaces a failed rail asynchronously with the rail returned by the fallback function.
         /// </summary>
         public async ValueTask<Rail> RecoverWithAsync(Func<Error, ValueTask<Rail>> fallback)
@@ -178,28 +132,6 @@ public static class ValueTaskExtensions
 
             var next = await fallback(rail.Error).ConfigureAwait(false);
             return rail.RecoverWith(_ => next);
-        }
-
-        /// <summary>
-        /// Maps a successful rail to a new value asynchronously.
-        /// </summary>
-        public async ValueTask<RailFor<TOut>> MapAsync<TOut>(Func<TOut> map) where TOut : notnull
-        {
-            var rail = await task.ConfigureAwait(false);
-            return rail.Map(map);
-        }
-
-        /// <summary>
-        /// Maps a successful rail to a new value asynchronously.
-        /// </summary>
-        public async ValueTask<RailFor<TOut>> MapAsync<TOut>(Func<ValueTask<TOut>> map) where TOut : notnull
-        {
-            var rail = await task.ConfigureAwait(false);
-            if (rail.IsFailure)
-                return RailFor<TOut>.Fail(rail.Error);
-
-            var value = await map().ConfigureAwait(false);
-            return rail.Map(() => value);
         }
 
         /// <summary>
@@ -223,5 +155,83 @@ public static class ValueTaskExtensions
             var error = await errorMapper(rail.Error).ConfigureAwait(false);
             return rail.MapError(_ => error);
         }
+    }
+
+    // Conventional extensions preserve generic nullable constraints consistently
+    // across SDK 10 and SDK 11, including callers using the static method form.
+    /// <summary>
+    /// Checks another operation on success, preserving the source value, if any, and propagating failure.
+    /// </summary>
+    public static async ValueTask<Rail> CheckAsync<TChecked>(this ValueTask<Rail> task, Func<RailFor<TChecked>> check)
+        where TChecked : notnull
+    {
+        var rail = await task.ConfigureAwait(false);
+
+        return rail.Check(check);
+    }
+
+    /// <summary>
+    /// Checks another operation on success, preserving the source value, if any, and propagating failure.
+    /// </summary>
+    public static async ValueTask<Rail> CheckAsync<TChecked>(this ValueTask<Rail> task, Func<ValueTask<RailFor<TChecked>>> check)
+        where TChecked : notnull
+    {
+        var rail = await task.ConfigureAwait(false);
+
+        if (rail.IsFailure)
+            return rail;
+
+        var next = await check().ConfigureAwait(false);
+
+        return rail.Check(() => next);
+    }
+
+    /// <summary>
+    /// Binds the rail to another asynchronous operation if successful.
+    /// </summary>
+    public static async ValueTask<RailFor<TOut>> BindAsync<TOut>(this ValueTask<Rail> task, Func<ValueTask<RailFor<TOut>>> bind)
+        where TOut : notnull
+    {
+        var rail = await task.ConfigureAwait(false);
+
+        if (rail.IsFailure)
+            return RailFor<TOut>.Fail(rail.Error);
+
+        var next = await bind().ConfigureAwait(false);
+        return rail.Bind(() => next);
+    }
+
+    /// <summary>
+    /// Maps a successful rail to a new value asynchronously.
+    /// </summary>
+    public static async ValueTask<RailFor<TOut>> MapAsync<TOut>(this ValueTask<Rail> task, Func<TOut> map) where TOut : notnull
+    {
+        var rail = await task.ConfigureAwait(false);
+
+        return rail.Map(map);
+    }
+
+    /// <summary>
+    /// Maps a successful rail to a new value asynchronously.
+    /// </summary>
+    public static async ValueTask<RailFor<TOut>> MapAsync<TOut>(this ValueTask<Rail> task, Func<ValueTask<TOut>> map) where TOut : notnull
+    {
+        var rail = await task.ConfigureAwait(false);
+
+        if (rail.IsFailure)
+            return RailFor<TOut>.Fail(rail.Error);
+
+        var value = await map().ConfigureAwait(false);
+        return rail.Map(() => value);
+    }
+
+    /// <summary>
+    /// Awaits the source and returns the selected synchronous callback result, which may be null.
+    /// </summary>
+    public static async ValueTask<TNext> MatchAsync<TNext>(this ValueTask<Rail> task, Func<TNext> onSuccess, Func<Error, TNext> onFailure)
+    {
+        var rail = await task.ConfigureAwait(false);
+
+        return rail.Match(onSuccess, onFailure);
     }
 }

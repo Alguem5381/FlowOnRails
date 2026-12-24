@@ -8,6 +8,7 @@ namespace FlowOnRails;
 /// <typeparam name="TValue">The type of the value returned by the operation.</typeparam>
 public readonly partial struct RailFor<TValue> : IEquatable<RailFor<TValue>> where TValue : notnull
 {
+    private readonly bool _isSuccess;
     private readonly Error? _error;
 
     /// <summary>
@@ -18,7 +19,7 @@ public readonly partial struct RailFor<TValue> : IEquatable<RailFor<TValue>> whe
     {
         get
         {
-            RailState.EnsureInitialized(field, _error);
+            RailState.EnsureInitialized(_isSuccess, _error);
             return Error is null;
         }
     }
@@ -40,6 +41,8 @@ public readonly partial struct RailFor<TValue> : IEquatable<RailFor<TValue>> whe
     /// <remarks>Only meaningful after validating that the rail is successful; unused on failure.</remarks>
     internal TValue Value { get; }
 
+    internal void EnsureInitialized() => RailState.EnsureInitialized(_isSuccess, _error);
+
     private RailFor(bool isSuccess, Error? error, TValue? value)
     {
         if (isSuccess && value is null)
@@ -49,7 +52,7 @@ public readonly partial struct RailFor<TValue> : IEquatable<RailFor<TValue>> whe
 
         Value = value!;
         _error = error;
-        IsSuccess = isSuccess;
+        _isSuccess = isSuccess;
     }
 
     internal static RailFor<TValue> CreateSuccess(TValue value) =>
@@ -88,17 +91,16 @@ public readonly partial struct RailFor<TValue> : IEquatable<RailFor<TValue>> whe
     /// <summary>
     /// Indicates whether the current rail is equal to another rail.
     /// </summary>
+    /// <remarks>An uninitialized rail equals only another uninitialized rail of the same constructed type.</remarks>
     public bool Equals(RailFor<TValue> other)
     {
-        var isSuccess = IsSuccess;
-
-        if (isSuccess != other.IsSuccess)
+        if (_isSuccess != other._isSuccess)
             return false;
 
         if (!EqualityComparer<Error?>.Default.Equals(_error, other._error))
             return false;
 
-        return !isSuccess || EqualityComparer<TValue>.Default.Equals(Value, other.Value);
+        return !_isSuccess || EqualityComparer<TValue>.Default.Equals(Value, other.Value);
     }
 
     /// <summary>
@@ -109,13 +111,11 @@ public readonly partial struct RailFor<TValue> : IEquatable<RailFor<TValue>> whe
     /// <summary>
     /// Returns the hash code for this instance.
     /// </summary>
-    public override int GetHashCode()
-    {
-        var isSuccess = IsSuccess;
-        return isSuccess
-            ? HashCode.Combine(isSuccess, Value, _error)
-            : HashCode.Combine(isSuccess, _error);
-    }
+    /// <remarks>Hashing an uninitialized rail does not validate its state.</remarks>
+    public override int GetHashCode() =>
+        _isSuccess
+            ? HashCode.Combine(_isSuccess, Value, _error)
+            : HashCode.Combine(_isSuccess, _error);
 
     /// <summary>
     /// Compares two rails for equality.

@@ -7,6 +7,7 @@ namespace FlowOnRails;
 /// </summary>
 public readonly partial struct Rail : IEquatable<Rail>
 {
+    private readonly bool _isSuccess;
     private readonly Error? _error;
 
     /// <summary>
@@ -17,7 +18,7 @@ public readonly partial struct Rail : IEquatable<Rail>
     {
         get
         {
-            RailState.EnsureInitialized(field, _error);
+            RailState.EnsureInitialized(_isSuccess, _error);
             return Error is null;
         }
     }
@@ -33,11 +34,13 @@ public readonly partial struct Rail : IEquatable<Rail>
     /// </summary>
     internal Error? Error => _error;
 
+    internal void EnsureInitialized() => RailState.EnsureInitialized(_isSuccess, _error);
+
     private Rail(bool isSuccess, Error? error)
     {
         RailState.EnsureValid(isSuccess, error);
 
-        IsSuccess = isSuccess;
+        _isSuccess = isSuccess;
         _error = error;
     }
 
@@ -126,13 +129,9 @@ public readonly partial struct Rail : IEquatable<Rail>
     /// <summary>
     /// Indicates whether the current rail is equal to another rail.
     /// </summary>
-    public bool Equals(Rail other)
-    {
-        var isSuccess = IsSuccess;
-
-        return isSuccess == other.IsSuccess &&
-               EqualityComparer<Error?>.Default.Equals(_error, other._error);
-    }
+    /// <remarks>An uninitialized rail equals only another uninitialized rail.</remarks>
+    public bool Equals(Rail other) =>
+        _isSuccess == other._isSuccess && EqualityComparer<Error?>.Default.Equals(_error, other._error);
 
     /// <summary>
     /// Indicates whether this instance and a specified object are equal.
@@ -143,11 +142,8 @@ public readonly partial struct Rail : IEquatable<Rail>
     /// <summary>
     /// Returns the hash code for this instance.
     /// </summary>
-    public override int GetHashCode()
-    {
-        var isSuccess = IsSuccess;
-        return HashCode.Combine(isSuccess, _error);
-    }
+    /// <remarks>Hashing an uninitialized rail does not validate its state.</remarks>
+    public override int GetHashCode() => HashCode.Combine(_isSuccess, _error);
 
     /// <summary>
     /// Compares two rails for equality.

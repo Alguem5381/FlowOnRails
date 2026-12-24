@@ -119,7 +119,8 @@ public readonly partial struct RailFor<TValue> where TValue : notnull
             return this;
 
         var next = fallback(Error);
-        _ = next.IsSuccess;
+        next.EnsureInitialized();
+
         return next;
     }
 
@@ -129,7 +130,7 @@ public readonly partial struct RailFor<TValue> where TValue : notnull
     /// <typeparam name="TNext">The return type.</typeparam>
     /// <param name="onSuccess">Function to execute with the inner value if successful.</param>
     /// <param name="onFailure">Function to execute with the error if failed.</param>
-    /// <returns>The rail of either the onSuccess or onFailure function.</returns>
+    /// <returns>The value returned by the selected callback, which may be null.</returns>
     /// <example>
     /// <code>
     /// return rail.Match(
@@ -138,7 +139,7 @@ public readonly partial struct RailFor<TValue> where TValue : notnull
     /// );
     /// </code>
     /// </example>
-    public TNext Match<TNext>(Func<TValue, TNext> onSuccess, Func<Error, TNext> onFailure) where TNext : notnull =>
+    public TNext Match<TNext>(Func<TValue, TNext> onSuccess, Func<Error, TNext> onFailure) =>
         IsSuccess
             ? onSuccess(Value)
             : onFailure(Error);
@@ -177,7 +178,8 @@ public readonly partial struct RailFor<TValue> where TValue : notnull
             return RailFor<TResult>.Fail(Error);
 
         var next = bind(Value);
-        _ = next.IsSuccess;
+        next.EnsureInitialized();
+
         return next;
     }
 
@@ -190,7 +192,8 @@ public readonly partial struct RailFor<TValue> where TValue : notnull
             return Rail.Fail(Error);
 
         var next = bind(Value);
-        _ = next.IsSuccess;
+        next.EnsureInitialized();
+
         return next;
     }
 

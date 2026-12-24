@@ -85,7 +85,8 @@ public readonly partial struct Rail
             return this;
 
         var next = fallback(Error);
-        _ = next.IsSuccess;
+        next.EnsureInitialized();
+
         return next;
     }
 
@@ -106,7 +107,8 @@ public readonly partial struct Rail
             return this;
 
         var next = bind();
-        _ = next.IsSuccess;
+        next.EnsureInitialized();
+
         return next;
     }
 
@@ -144,6 +146,7 @@ public readonly partial struct Rail
     /// <typeparam name="TNext">The return type.</typeparam>
     /// <param name="onSuccess">Function to execute if successful.</param>
     /// <param name="onFailure">Function to execute if failed.</param>
+    /// <returns>The value returned by the selected callback, which may be null.</returns>
     /// <example>
     /// <code>
     /// string message = rail.Match(
@@ -166,7 +169,8 @@ public readonly partial struct Rail
             return RailFor<TNext>.Fail(Error);
 
         var next = bind();
-        _ = next.IsSuccess;
+        next.EnsureInitialized();
+
         return next;
     }
 
@@ -185,7 +189,7 @@ public readonly partial struct Rail
     /// <param name="check">The operation to check.</param>
     /// <returns>A successful rail or a failed rail containing the first error encountered.</returns>
     /// <remarks>Existing failures skip the callback. Uninitialized rails throw InvalidOperationException; callback exceptions propagate.</remarks>
-    public Rail Check<TChecked>(Func<RailFor<TChecked>> check) where TChecked : notnull => Bind(check);
+    public Rail Check<TChecked>(Func<RailFor<TChecked>> check) where TChecked : notnull => (Rail)Bind(check);
 
     /// <summary>
     /// Maps a successful rail to a rail with a value.
