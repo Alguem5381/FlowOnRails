@@ -2,34 +2,36 @@
 
 ## Estado da publicação
 
-Atualizado em 24/12/2026 às 02:43 UTC (23/12 no fuso America/Porto_Velho).
-As três releases estão públicas no GitHub. Os envios da base e da API Analysis
-foram aceitos pelo NuGet, mas ainda aguardam validação e indexação. A publicação
-do ASP.NET permanece pendente da disponibilidade pública da base 0.5.0.
+Atualizado em 24/12/2026 às 18:30 UTC (14:30 no fuso America/Porto_Velho).
+Publicação concluída: as três releases estão públicas no GitHub e os três
+pacotes podem ser baixados do NuGet. O CD do ASP.NET passou na segunda tentativa,
+incluindo a verificação contra a dependência pública FlowOnRails 0.5.0.
 
 | Pacote | Release pública | CD | NuGet |
 | --- | --- | --- | --- |
-| FlowOnRails 0.5.0 | [v0.5.0](https://github.com/Alguem5381/FlowOnRails/releases/tag/v0.5.0) | [Aprovado](https://github.com/Alguem5381/FlowOnRails/actions/runs/51488973278) | Envio aceito; validando |
-| FlowOnRails.Analysis 0.5.0 | [analysis/v0.5.0](https://github.com/Alguem5381/FlowOnRails/releases/tag/analysis/v0.5.0) | [Aprovado](https://github.com/Alguem5381/FlowOnRails/actions/runs/51489315654) | Envio aceito; aguardando validação e indexação |
-| FlowOnRails.AspNetCore 0.3.0 | [aspnetcore/v0.3.0](https://github.com/Alguem5381/FlowOnRails/releases/tag/aspnetcore/v0.3.0) | [Interrompido na dependência pública](https://github.com/Alguem5381/FlowOnRails/actions/runs/51490483594) | Ainda não enviado |
+| FlowOnRails 0.5.0 | [v0.5.0](https://github.com/Alguem5381/FlowOnRails/releases/tag/v0.5.0) | [Aprovado](https://github.com/Alguem5381/FlowOnRails/actions/runs/51488973278) | [Disponível](https://www.nuget.org/packages/FlowOnRails/0.5.0) |
+| FlowOnRails.Analysis 0.5.0 | [analysis/v0.5.0](https://github.com/Alguem5381/FlowOnRails/releases/tag/analysis/v0.5.0) | [Aprovado](https://github.com/Alguem5381/FlowOnRails/actions/runs/51489315654) | [Disponível](https://www.nuget.org/packages/FlowOnRails.Analysis/0.5.0) |
+| FlowOnRails.AspNetCore 0.3.0 | [aspnetcore/v0.3.0](https://github.com/Alguem5381/FlowOnRails/releases/tag/aspnetcore/v0.3.0) | [Aprovado na tentativa 2](https://github.com/Alguem5381/FlowOnRails/actions/runs/51490483594/attempts/2) | [Disponível](https://www.nuget.org/packages/FlowOnRails.AspNetCore/0.3.0) |
 
-O CD confirmou o aceite do envio da base em `2026-12-24T02:13:40Z` e do Analysis
-em `2026-12-24T02:16:21Z`. Esse aceite não confirma disponibilidade para instalação.
-O painel autenticado do NuGet mostrou a base como `Validating` e o Analysis com
-validação/indexação pendentes. Os manifestos públicos das duas versões ainda
-retornavam HTTP 404 na checagem registrada acima.
+O CD confirmou o aceite do envio da base em `2026-12-24T02:13:40Z`, do Analysis
+em `2026-12-24T02:16:21Z` e do ASP.NET em `2026-12-24T18:26:08Z`. O aceite do
+envio não confirma disponibilidade para instalação. Às 18:21 UTC, os pacotes
+base e Analysis foram baixados do feed público: seus hashes foram registrados,
+e a DLL Analysis é idêntica entre a base e a API separada.
 
-A atualização do painel da base às 02:43 UTC confirmou `Validating`, cerca de
-30 minutos após o envio. O NuGet informa nessa página que validação e indexação
-podem levar até uma hora. Não foi informada rejeição do pacote. As evidências
-estruturadas estão em [publication.json](2026-12-23-release-evidence/publication.json).
+Às 18:30 UTC, o pacote ASP.NET também foi baixado do feed público e o conjunto
+dos três pacotes passou pela inspeção de conteúdo. As evidências estruturadas,
+incluindo os hashes dos arquivos públicos, estão em
+[publication.json](2026-12-23-release-evidence/publication.json).
 
 No primeiro CD do ASP.NET, build, testes .NET 10/11, empacotamento, consumidores
 isolados e consumidores `runtime-async` passaram. A etapa `--published-base`
 falhou com `NU1102`: o feed público ainda oferecia no máximo FlowOnRails 0.4.0.
 O bloqueio impediu o envio de uma integração cuja dependência ainda não podia
-ser restaurada. A próxima etapa é repetir esse job quando a base 0.5.0 estiver
-disponível; a verificação da dependência deve permanecer habilitada.
+ser restaurada. Com a base pública disponível, a segunda tentativa passou por
+todas as etapas, incluindo consumidores .NET 10/11 contra essa dependência,
+autenticação Trusted Publishing e envio ao NuGet. Não foi necessário alterar
+o código, mover tags ou desabilitar a verificação.
 
 ## Origem e verificações
 
@@ -53,10 +55,13 @@ de seleção/estrutura dos pacotes e dos consumidores isolados. Os limites
 documentados continuam aplicáveis; aprovação dos testes não certifica ausência
 de outros defeitos.
 
-## Confirmação ainda pendente
+## Verificação dos pacotes públicos
 
-Para encerrar a publicação, falta confirmar a disponibilidade dos três pacotes
-no NuGet, concluir o CD do ASP.NET contra a base pública e inspecionar os
-artefatos baixados do feed. Essa inspeção deve verificar versões, dependência
-mínima do satélite, composição dos pacotes e identidade da DLL Analysis entre
-o pacote base e a API separada.
+O verificador de estrutura aprovou os três arquivos baixados do NuGet, incluindo
+as DLLs esperadas, documentação XML, README, licença e dependências. As versões
+conferidas são base 0.5.0, Analysis 0.5.0 e ASP.NET 0.3.0. Todos os manifestos
+identificam o commit de origem `bd805650db69ab81c3dc44cd30e9e5878cef539c`.
+
+O satélite declara FlowOnRails 0.5.0 como dependência mínima e não embute outra
+DLL Analysis. A base e a API separada contêm exatamente a mesma DLL Analysis.
+Não restam etapas pendentes de publicação deste conjunto de versões.
