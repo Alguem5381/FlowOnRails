@@ -97,8 +97,8 @@ internal sealed partial class MethodFlowAnalysis
                 FlowValue.Rail(filteredValue.Errors, railValue.MaySucceed && filteredValue.MayBeNull)
                     .WithDependencyFrom(railValue));
 
-        if (truth && condition.Pattern is { } pattern)
-            BindPattern(pattern, filteredValue, state);
+        if (condition.Pattern is { } pattern)
+            BindPattern(pattern, filteredValue, state, truth);
 
         return state;
     }
@@ -147,6 +147,15 @@ internal sealed partial class MethodFlowAnalysis
             case ITypePatternOperation type:
                 return FilterType(abstractValue, type.MatchedType, truth, out hasUnresolvedCondition);
 
+            case IRecursivePatternOperation recursive:
+                // Matching implies the outer type, but failing a property or
+                // positional test does not exclude every value of that type.
+                hasUnresolvedCondition = true;
+
+                return truth
+                    ? FilterType(abstractValue, recursive.MatchedType, true, out _)
+                    : abstractValue;
+
             case INegatedPatternOperation negated:
                 return FilterPattern(abstractValue, negated.Pattern, !truth, out hasUnresolvedCondition);
 
@@ -193,10 +202,33 @@ internal sealed partial class MethodFlowAnalysis
         out bool hasUnresolvedCondition)
     {
         testedType = _types.Apply(testedType)!;
-        hasUnresolvedCondition = abstractValue.Kind != ValueKind.Error || !_librarySymbols.IsError(testedType);
+        hasUnresolvedCondition = abstractValue.Kind != ValueKind.Error
+            || !_librarySymbols.IsError(testedType) && testedType.TypeKind != TypeKind.Interface;
 
         if (hasUnresolvedCondition)
             return abstractValue;
+
+        if (testedType.TypeKind == TypeKind.Interface)
+        {
+            var cases = ImmutableArray.CreateBuilder<ErrorSet.ErrorCase>();
+
+            foreach (var errorCase in abstractValue.Errors.Cases)
+            {
+                var conversion = _librarySymbols.Compilation.ClassifyCommonConversion(errorCase.Type, testedType);
+                var implements = conversion.IsIdentity || conversion.IsImplicit && conversion.IsReference;
+                var unresolved = ErrorSet.ContainsTypeParameters(testedType)
+                    || ErrorSet.ContainsTypeParameters(errorCase.Type)
+                    || !errorCase.IsExact && !implements;
+
+                if (unresolved || implements == truth)
+                    cases.Add(errorCase);
+
+                hasUnresolvedCondition |= unresolved;
+            }
+
+            return FlowValue.Error(new ErrorSet(cases.ToImmutable()), !truth && abstractValue.MayBeNull,
+                abstractValue.RailSource).WithDependencyFrom(abstractValue);
+        }
 
         hasUnresolvedCondition = ErrorSet.ContainsTypeParameters(testedType)
             || abstractValue.Errors.Cases.Any(errorCase => ErrorSet.ContainsTypeParameters(errorCase.Type));
@@ -211,9 +243,31 @@ internal sealed partial class MethodFlowAnalysis
     private static void BindPattern(
         IPatternOperation pattern,
         FlowValue abstractValue,
-        FlowState state)
+        FlowState state,
+        bool truth)
     {
-        if (pattern is IDeclarationPatternOperation { DeclaredSymbol: { } symbol })
-            state.Refine(new Slot(symbol), abstractValue);
+        switch (pattern)
+        {
+            case IDeclarationPatternOperation { DeclaredSymbol: { } symbol } when truth:
+                state.Refine(new Slot(symbol), abstractValue);
+                break;
+
+            case IRecursivePatternOperation { DeclaredSymbol: { } symbol } when truth:
+                // The designation denotes the whole object. Property and
+                // positional subpatterns denote other values and stay untracked.
+                state.Refine(new Slot(symbol), abstractValue);
+                break;
+
+            case INegatedPatternOperation negated:
+                BindPattern(negated.Pattern, abstractValue, state, !truth);
+                break;
+
+            case IBinaryPatternOperation binary when
+                binary.OperatorKind == BinaryOperatorKind.And && truth
+                || binary.OperatorKind == BinaryOperatorKind.Or && !truth:
+                BindPattern(binary.LeftPattern, abstractValue, state, truth);
+                BindPattern(binary.RightPattern, abstractValue, state, truth);
+                break;
+        }
     }
 }

@@ -112,7 +112,7 @@ internal sealed partial class MethodFlowAnalysis
             return UnknownCall();
         }
 
-        if (_analysisSession.ControlFlowDepth >= MaximumCallDepth || _analysisSession.Approximations.Count >= 256)
+        if (_analysisSession.ControlFlowDepth >= AnalysisLimits.ControlFlowDepth || _analysisSession.Approximations.Count >= AnalysisLimits.CallContexts)
         {
             _analysisSession.Limitations.Add(new ErrorFlowLimitation(
                 ErrorFlowLimitationCode.AnalysisBudgetExceeded, "This call could not be fully analyzed; additional errors may be returned"));
@@ -147,7 +147,8 @@ internal sealed partial class MethodFlowAnalysis
 
         if (graph is null)
         {
-            var metadata = _methodBodies.Metadata.Read(method, arguments, out var metadataLimitation);
+            var metadata = _methodBodies.Metadata.Read(method, arguments, out var metadataLimitation,
+                _analysisSession.Cancellation);
 
             if (metadata is not null)
             {

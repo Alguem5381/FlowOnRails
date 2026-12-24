@@ -13,7 +13,8 @@ internal static class ErrorSwitchAnalysis
         SyntaxNode switchNode,
         SemanticModel model,
         CancellationToken cancellationToken,
-        MethodBodyResolver? methodBodies = null)
+        MethodBodyResolver? methodBodies = null,
+        SwitchFlowQueries? queries = null)
     {
         var expression = switchNode switch
         {
@@ -22,8 +23,14 @@ internal static class ErrorSwitchAnalysis
             _ => null
         };
 
-        if (expression is null
-            || FlowQueries.ErrorsAt(model, expression, cancellationToken, methodBodies) is not { } errors
+        if (expression is null)
+            return [];
+
+        var errors = queries is null
+            ? FlowQueries.ErrorsAt(model, expression, cancellationToken, methodBodies)
+            : queries.ErrorsAt(model, expression, cancellationToken);
+
+        if (errors is null
             || LibrarySymbols.Create(model.Compilation) is not { } symbols)
             return [];
 

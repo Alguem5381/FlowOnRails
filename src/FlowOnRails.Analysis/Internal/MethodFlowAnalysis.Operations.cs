@@ -12,6 +12,8 @@ namespace FlowOnRails.Analysis.Internal;
 
 internal sealed partial class MethodFlowAnalysis
 {
+    private HashSet<Slot>? _assignmentCaptures;
+
     // Observe the governing expression before switch lowering tests individual
     // patterns. Repeated loop visits join possibilities. Called methods receive no
     // observer, so identical spans in another body cannot contaminate this value.
@@ -20,14 +22,21 @@ internal sealed partial class MethodFlowAnalysis
         if (!state.Reachable)
             return FlowValue.Bottom;
 
-        var mayThrow = _exceptionBlock is not null && MayThrow(operation);
+        var hasUnknownDestination = operation switch
+        {
+            IAssignmentOperation assignment => IsUnknownCapturedDestination(assignment.Target, state),
+            IIncrementOrDecrementOperation increment => IsUnknownCapturedDestination(increment.Target, state),
+            _ => false
+        };
+        var mayThrow = _exceptionBlock is not null && (MayThrow(operation) || hasUnknownDestination);
 
         if (mayThrow)
             ObservePossibleException(state);
 
         var value = EvaluateOperationCore(operation, state);
 
-        if (state.Reachable && _analysisSession.HasMutableCallbacks && HasUnmodeledEffects(operation))
+        if (state.Reachable
+            && (hasUnknownDestination || _analysisSession.HasMutableCallbacks && HasUnmodeledEffects(operation)))
         {
             InvalidateTrackedValues(state);
             value = UnknownValue(operation.Type);
@@ -63,6 +72,9 @@ internal sealed partial class MethodFlowAnalysis
         {
             case IExpressionStatementOperation statement:
                 return EvaluateOperation(statement.Operation, state);
+
+            case ITranslatedQueryOperation query:
+                return EvaluateOperation(query.Operation, state);
 
             case IVariableDeclarationGroupOperation group:
                 foreach (var declaration in group.Declarations)
@@ -154,9 +166,25 @@ internal sealed partial class MethodFlowAnalysis
                 return FlowValue.Other;
 
             case IFlowCaptureOperation capture:
-                var capturedValue = EvaluateOperation(capture.Value, state);
                 var captureSlot = new Slot(capture.Id);
 
+                if (GetAssignmentCaptures().Contains(captureSlot))
+                {
+                    // Lowered assignments capture their destination before the
+                    // RHS branches. Preserve that address even if the RHS writes
+                    // the cell; ordinary value captures below remain snapshots.
+                    EvaluateAssignmentTarget(capture.Value, state);
+                    var capturedStorage = GetSlot(capture.Value);
+                    state.BindAlias(captureSlot, capturedStorage);
+
+                    if (capturedStorage is null)
+                        _analysisSession.Limitations.Add(new ErrorFlowLimitation(
+                            ErrorFlowLimitationCode.StorageUntracked, "This captured assignment destination is not tracked"));
+
+                    return ReadValue(captureSlot, capture.Value.Type, state);
+                }
+
+                var capturedValue = EvaluateOperation(capture.Value, state);
                 state.Write(captureSlot, capturedValue);
 
                 if (GetSlot(capture.Value) is { } capturedSlot)
@@ -364,6 +392,70 @@ internal sealed partial class MethodFlowAnalysis
                 return operation.ConstantValue.HasValue
                     ? GetConstantValue(operation)
                     : UnknownValue(operation.Type);
+        }
+    }
+
+    private static bool IsUnknownCapturedDestination(IOperation target, FlowState state) =>
+        GetSlot(target) is { Symbol: null } slot && state.Storage(slot).IsEmpty;
+
+    private HashSet<Slot> GetAssignmentCaptures()
+    {
+        if (_assignmentCaptures is not null)
+            return _assignmentCaptures;
+
+        var captures = new HashSet<Slot>();
+        var captureSources = new Dictionary<Slot, HashSet<Slot>>();
+
+        foreach (var operation in EnumerateGraphOperations(_controlFlowGraph))
+        {
+            _analysisSession.Cancellation.ThrowIfCancellationRequested();
+
+            switch (operation)
+            {
+                case IAssignmentOperation assignment:
+                    AddDestination(assignment.Target);
+                    break;
+
+                case IIncrementOrDecrementOperation increment:
+                    AddDestination(increment.Target);
+                    break;
+
+                case IFlowCaptureOperation capture when GetSlot(capture.Value) is { Symbol: null } source:
+                    var capturedSlot = new Slot(capture.Id);
+
+                    if (!captureSources.TryGetValue(capturedSlot, out var sources))
+                        captureSources[capturedSlot] = sources = [];
+
+                    sources.Add(source);
+                    break;
+            }
+        }
+
+        // A destination can be forwarded through other captures. Follow only
+        // those storage dependencies, never receiver/index value snapshots.
+        var pending = new Stack<Slot>(captures);
+
+        while (pending.Count > 0)
+        {
+            _analysisSession.Cancellation.ThrowIfCancellationRequested();
+
+            if (!captureSources.TryGetValue(pending.Pop(), out var sources))
+                continue;
+
+            foreach (var source in sources)
+                if (captures.Add(source))
+                    pending.Push(source);
+        }
+
+        return _assignmentCaptures = captures;
+
+        void AddDestination(IOperation target)
+        {
+            if (GetSlot(target) is { Symbol: null } capturedSlot)
+                captures.Add(capturedSlot);
+            else if (target is ITupleOperation tuple)
+                foreach (var element in tuple.Elements)
+                    AddDestination(element);
         }
     }
 

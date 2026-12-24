@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.Text;
 
 namespace FlowOnRails.Analyzers;
 
@@ -66,10 +67,11 @@ public sealed class ErrorFlowAnalyzer : DiagnosticAnalyzer
                 return;
 
             var methodBodies = new MethodBodyResolver(compilationContext.Compilation);
+            var switchQueries = new SwitchFlowQueries(librarySymbols, methodBodies);
             compilationContext.RegisterSyntaxNodeAction(syntaxContext =>
             {
                 if (ErrorSwitchAnalysis.MissingTypes(syntaxContext.Node, syntaxContext.SemanticModel,
-                        syntaxContext.CancellationToken, methodBodies).Length == 0)
+                        syntaxContext.CancellationToken, methodBodies, switchQueries).Length == 0)
                     return;
 
                 var keyword = syntaxContext.Node is SwitchStatementSyntax statement
@@ -78,7 +80,10 @@ public sealed class ErrorFlowAnalyzer : DiagnosticAnalyzer
                 syntaxContext.ReportDiagnostic(Diagnostic.Create(CompleteSwitch, keyword.GetLocation()));
             }, SyntaxKind.SwitchStatement, SyntaxKind.SwitchExpression);
             compilationContext.RegisterOperationBlockAction(operationContext =>
-                AnalyzeBlock(operationContext, librarySymbols, methodBodies));
+            {
+                foreach (var operationBlock in operationContext.OperationBlocks)
+                    AnalyzeBlock(operationContext, operationBlock, librarySymbols, methodBodies);
+            });
             compilationContext.RegisterSymbolAction(symbolContext =>
                 AnalyzeInterfaceMethod(symbolContext, librarySymbols), SymbolKind.Method);
         });
@@ -86,17 +91,17 @@ public sealed class ErrorFlowAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeBlock(
         OperationBlockAnalysisContext operationContext,
+        IOperation operationBlock,
         LibrarySymbols librarySymbols,
         MethodBodyResolver methodBodies)
     {
         var methodSymbol = operationContext.OwningSymbol as IMethodSymbol;
-        var operationBlock = operationContext.OperationBlocks.FirstOrDefault();
 
-        if (operationBlock is null)
-            return;
-
+        // Parameter defaults have their own CFGs and can precede the body. Only
+        // the executable body describes the method's normal return contract.
         var reportDeclaration = methodSymbol is { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation }
                                 && methodSymbol.ContainingType.TypeKind != TypeKind.Interface
+                                && operationBlock is IBlockOperation or IMethodBodyOperation
                                 && IsRailReturn(methodSymbol.ReturnType, librarySymbols);
         var invocations = operationBlock.DescendantsAndSelf()
             .OfType<IInvocationOperation>()
@@ -123,7 +128,20 @@ public sealed class ErrorFlowAnalyzer : DiagnosticAnalyzer
                 ));
         }
 
-        var resultsBySpan = invocationResults.ToDictionary(entry => entry.Key.Syntax.Span, entry => entry.Value);
+        var resultsBySpan = new Dictionary<TextSpan, MethodFlowResult>();
+
+        foreach (var entry in invocationResults)
+        {
+            var result = entry.Value;
+            var span = entry.Key.Syntax.Span;
+
+            if (resultsBySpan.TryGetValue(span, out var previous))
+                result = new MethodFlowResult(previous.ReturnValue.Join(result.ReturnValue),
+                    previous.UnresolvedConditions || result.UnresolvedConditions,
+                    [.. previous.Limitations.Union(result.Limitations)]);
+
+            resultsBySpan[span] = result;
+        }
 
         foreach (var invocation in invocations)
         {

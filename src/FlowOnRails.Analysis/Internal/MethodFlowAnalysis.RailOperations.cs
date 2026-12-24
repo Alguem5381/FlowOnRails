@@ -18,9 +18,13 @@ internal sealed partial class MethodFlowAnalysis
         FlowValue[] arguments,
         FlowState state,
         string? modeledOperator = null,
-        bool awaitCallbacks = false)
+        bool awaitCallbacks = false,
+        int parameterOffset = 0)
     {
         var operatorName = modeledOperator ?? invocation.TargetMethod.Name;
+        if (parameterOffset != 0)
+            arguments = arguments.Skip(parameterOffset).ToArray();
+
         var failure = FlowValue.Rail(railValue.Errors, false);
 
         if (railValue is { MaySucceed: false, Errors.IsEmpty: true })
@@ -61,7 +65,7 @@ internal sealed partial class MethodFlowAnalysis
 
         // Success-path operators preserve existing failures. Only their applicable
         // callbacks can introduce another returned value or error.
-        if (operatorName is "Map" or "Bind" or "Check" or "Ensure" or "Tap" or "TapIf")
+        if (operatorName is "Map" or "Bind" or "Check" or "Ensure" or "Tap" or "TapIf" or "SelectMany")
         {
             if (!railValue.MaySucceed)
                 return failure;
@@ -79,7 +83,7 @@ internal sealed partial class MethodFlowAnalysis
 
                 if (predicate.Boolean != true)
                 {
-                    var error = invocation.TargetMethod.Parameters[1].Type.TypeKind == TypeKind.Delegate
+                    var error = invocation.TargetMethod.Parameters[1 + parameterOffset].Type.TypeKind == TypeKind.Delegate
                         ? EvaluateCallback(1, null)
                         : arguments[1];
 
@@ -95,7 +99,7 @@ internal sealed partial class MethodFlowAnalysis
 
             if (operatorName == "TapIf")
             {
-                var predicate = invocation.TargetMethod.Parameters[0].Type.TypeKind == TypeKind.Delegate
+                var predicate = invocation.TargetMethod.Parameters[parameterOffset].Type.TypeKind == TypeKind.Delegate
                     ? EvaluateCallback(0, null)
                     : arguments[0];
 
@@ -129,6 +133,22 @@ internal sealed partial class MethodFlowAnalysis
 
             if (callbackResult.Kind != ValueKind.Rail)
                 callbackResult = UnknownValue(invocation.Type);
+
+            if (operatorName == "SelectMany")
+            {
+                var failedResult = failure.Join(FlowValue.Rail(callbackResult.Errors, false));
+
+                if (!callbackResult.MaySucceed)
+                    return failedResult;
+
+                // Projection runs only after the bound rail succeeds. Preserve
+                // the intermediate failure path even if projection throws.
+                var projection = EvaluateCallback(1, null, maySkip: !callbackResult.Errors.IsEmpty);
+
+                return projection is null
+                    ? failedResult
+                    : failedResult.Join(CreateSuccess(projection, state, terminate: false));
+            }
 
             return failure.Join(FlowValue.Rail(callbackResult.Errors, callbackResult.MaySucceed));
         }
@@ -179,9 +199,9 @@ internal sealed partial class MethodFlowAnalysis
 
         return UnknownValue(invocation.Type);
 
-        FlowValue? EvaluateCallback(int parameterOrdinal, FlowValue? argumentValue)
+        FlowValue? EvaluateCallback(int parameterOrdinal, FlowValue? argumentValue, bool maySkip = false)
         {
-            var callbackType = (INamedTypeSymbol)_types.Apply(invocation.TargetMethod.Parameters[parameterOrdinal].Type)!;
+            var callbackType = (INamedTypeSymbol)_types.Apply(invocation.TargetMethod.Parameters[parameterOrdinal + parameterOffset].Type)!;
             var callbackArguments = callbackType.DelegateInvokeMethod!.Parameters
                 .Select(parameter => argumentValue ?? UnknownValue(parameter.Type)).ToArray();
             var beforeCallback = state.Copy();
@@ -196,13 +216,19 @@ internal sealed partial class MethodFlowAnalysis
                     ? railValue.MaySucceed
                     : !railValue.Errors.IsEmpty || operatorName is "TapIf" or "Ensure";
 
-            if (mayBypass)
+            if (mayBypass || maySkip)
             {
                 state.Reachable = true;
                 state.Merge(beforeCallback);
             }
 
-            if (awaitCallbacks)
+            var declaredCallback = (INamedTypeSymbol)invocation.TargetMethod.OriginalDefinition
+                .Parameters[parameterOrdinal + parameterOffset].Type;
+
+            // Only explicitly awaitable callback signatures are awaited by the
+            // wrapper. A generic Match result may itself be a Task value.
+            if (awaitCallbacks && declaredCallback.DelegateInvokeMethod!.ReturnType is INamedTypeSymbol declaredReturn
+                && _librarySymbols.IsTaskContainer(declaredReturn))
                 callbackValue = callbackValue?.UnwrapAwaitables();
 
             return callbackValue?.IsBottom == true ? null : callbackValue;

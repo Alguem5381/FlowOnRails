@@ -36,10 +36,7 @@ internal static class FlowQueries
         if (symbols is null || !symbols.IsError(model.GetTypeInfo(expression, cancellationToken).Type))
             return null;
 
-        var declaration = expression.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
-        var method = declaration is null
-            ? model.GetEnclosingSymbol(expression.SpanStart, cancellationToken) as IMethodSymbol
-            : model.GetDeclaredSymbol(declaration, cancellationToken) as IMethodSymbol;
+        var method = model.GetEnclosingSymbol(expression.SpanStart, cancellationToken) as IMethodSymbol;
 
         if (method is null)
             return null;

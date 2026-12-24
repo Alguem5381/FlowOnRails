@@ -118,7 +118,7 @@ public sealed partial class ErrorFlowAnalysis
                 _symbols, _bodies, graph, method, cancellationToken), _symbols, ErrorFlowSummaryOrigin.SourceBody);
 
         var arguments = method.Parameters.Select(parameter => _symbols.Unknown(parameter.Type)).ToArray();
-        var metadata = _bodies.Metadata.Read(method, arguments, out var limitation);
+        var metadata = _bodies.Metadata.Read(method, arguments, out var limitation, cancellationToken);
 
         return metadata is not null
             ? new ErrorFlowSummary(metadata, _symbols, ErrorFlowSummaryOrigin.AssemblyMetadata)

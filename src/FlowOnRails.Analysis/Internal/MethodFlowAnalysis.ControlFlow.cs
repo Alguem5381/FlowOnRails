@@ -35,7 +35,7 @@ internal sealed partial class MethodFlowAnalysis
 
     private FlowState? ExecuteRegion(ControlFlowRegion region, FlowState entryState)
     {
-        if (_analysisSession.ControlFlowDepth >= MaximumCallDepth)
+        if (_analysisSession.ControlFlowDepth >= AnalysisLimits.ControlFlowDepth)
         {
             _analysisSession.Limitations.Add(new ErrorFlowLimitation(
                 ErrorFlowLimitationCode.AnalysisBudgetExceeded, "Control-flow nesting limit exceeded"));
@@ -56,7 +56,7 @@ internal sealed partial class MethodFlowAnalysis
             {
                 _analysisSession.Cancellation.ThrowIfCancellationRequested();
 
-                if (++_analysisSession.BlockVisits > MaximumBlockVisits)
+                if (++_analysisSession.BlockVisits > AnalysisLimits.BlockVisits)
                 {
                     _analysisSession.Limitations.Add(new ErrorFlowLimitation(
                         ErrorFlowLimitationCode.AnalysisBudgetExceeded, "Analysis budget exceeded"));
@@ -321,10 +321,29 @@ internal sealed partial class MethodFlowAnalysis
     {
         IConversionOperation { OperatorMethod: { } conversion } => !_librarySymbols.IsRail(conversion.ContainingType),
         IBinaryOperation { OperatorMethod: not null } or IUnaryOperation { OperatorMethod: not null } => true,
+        ICompoundAssignmentOperation assignment => assignment.OperatorMethod is not null
+            || assignment.InConversion.IsUserDefined || assignment.OutConversion.IsUserDefined
+            || MayInvokeSetter(assignment.Target),
+        IIncrementOrDecrementOperation increment => increment.OperatorMethod is not null
+            || MayInvokeSetter(increment.Target),
+        IDeconstructionAssignmentOperation assignment => MayInvokeSetter(assignment.Target),
+        IEventAssignmentOperation => true,
         IIsPatternOperation pattern => pattern.Pattern.DescendantsAndSelf().Any(nested => nested is IRecursivePatternOperation),
         IFieldReferenceOperation { Field.IsStatic: true } => true,
         IDynamicInvocationOperation or IDynamicMemberReferenceOperation
             or IDynamicObjectCreationOperation or IDynamicIndexerAccessOperation => true,
+        _ => false
+    };
+
+    // The getter is already evaluated when a compound write reads its target.
+    // Its setter is a separate call, including when the arithmetic is built in.
+    // Deconstruction can contain several such destinations.
+    private static bool MayInvokeSetter(IOperation target) => target switch
+    {
+        IPropertyReferenceOperation { Property.SetMethod: not null } => true,
+        ITupleOperation tuple => tuple.Elements.Any(MayInvokeSetter),
+        IDeclarationExpressionOperation declaration => MayInvokeSetter(declaration.Expression),
+        IConversionOperation { OperatorMethod: null } conversion => MayInvokeSetter(conversion.Operand),
         _ => false
     };
 

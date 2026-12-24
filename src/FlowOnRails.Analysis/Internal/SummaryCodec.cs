@@ -2,11 +2,14 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 using Microsoft.CodeAnalysis;
 
 namespace FlowOnRails.Analysis.Internal;
 
+// Numeric tags and field order are a versioned assembly contract. The format
+// and widening rules are documented in docs/design/analysis-domain-and-summaries.md.
 internal static class SummaryCodec
 {
     internal const int SchemaVersion = 3;
@@ -36,14 +39,17 @@ internal static class SummaryCodec
         IMethodSymbol method,
         FlowValue[] arguments,
         LibrarySymbols symbols,
-        int version = SchemaVersion)
+        int version = SchemaVersion,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (payload.Length > 1024 * 1024)
             throw new InvalidDataException("Summary metadata is too large.");
 
         using var stream = new MemoryStream(Convert.FromBase64String(payload));
         using var reader = new BinaryReader(stream);
-        var result = ReadSummary(reader, method, arguments, symbols, version);
+        var result = ReadSummary(reader, method, arguments, symbols, version, cancellationToken);
 
         if (version >= 2)
         {
@@ -51,20 +57,22 @@ internal static class SummaryCodec
             MethodFlowResult? selected = null;
             var matchingVariants = 0;
 
-            if (variantCount > 16)
+            if (variantCount > AnalysisLimits.GuardedAlternatives)
                 throw new InvalidDataException("Too many guarded summary variants.");
 
             // Parse every variant even when its guard is disjoint. Unselected
             // malformed metadata must not turn a partial payload into a certificate.
             for (var variantIndex = 0; variantIndex < variantCount; variantIndex++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var narrowedArguments = new FlowValue[method.Parameters.Length];
                 var matches = true;
                 var guardLimitations = ImmutableArray.CreateBuilder<ErrorFlowLimitation>();
 
                 foreach (var parameter in method.Parameters)
                 {
-                    var guard = ReadValue(reader, method, [], symbols, guardLimitations, 0, version);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var guard = ReadValue(reader, method, [], symbols, guardLimitations, 0, version, cancellationToken);
                     var argument = parameter.Ordinal < arguments.Length && arguments[parameter.Ordinal] is { } supplied
                         ? supplied : symbols.Unknown(parameter.Type);
                     narrowedArguments[parameter.Ordinal] = GuardedSummary.Intersect(argument, guard)
@@ -72,7 +80,13 @@ internal static class SummaryCodec
                     matches &= !narrowedArguments[parameter.Ordinal].IsBottom;
                 }
 
-                var candidate = ReadSummary(reader, method, narrowedArguments, symbols, version);
+                var candidate = ReadSummary(reader, method, narrowedArguments, symbols, version, cancellationToken);
+
+                // Legacy summaries can omit outputs, but mixing representations
+                // across alternatives is invalid even when a guard is disjoint.
+                if (candidate.ParameterOutputs.Length != result.ParameterOutputs.Length)
+                    throw new InvalidDataException("Summary alternatives have inconsistent parameter outputs.");
+
                 candidate = new MethodFlowResult(candidate.ReturnValue, candidate.UnresolvedConditions,
                     [.. candidate.Limitations.Union(guardLimitations)], candidate.ParameterOutputs);
 
@@ -88,6 +102,8 @@ internal static class SummaryCodec
                     selected.UnresolvedConditions || matchingVariants > 1 && result.UnresolvedConditions,
                     selected.Limitations, selected.ParameterOutputs);
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (stream.Position != stream.Length)
             throw new InvalidDataException("Unexpected summary data.");
@@ -118,15 +134,18 @@ internal static class SummaryCodec
         IMethodSymbol method,
         FlowValue[] arguments,
         LibrarySymbols symbols,
-        int version)
+        int version,
+        CancellationToken cancellationToken)
     {
         var limitations = ImmutableArray.CreateBuilder<ErrorFlowLimitation>();
-        var value = ReadValue(reader, method, arguments, symbols, limitations, 0, version);
+        var value = ReadValue(reader, method, arguments, symbols, limitations, 0, version, cancellationToken);
         var unresolved = reader.ReadBoolean();
         var limitationCount = SummaryTypeCodec.ReadCount(reader);
 
         for (var limitationIndex = 0; limitationIndex < limitationCount; limitationIndex++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             // Older formats contain presentation text only. Never infer a reason
             // by matching that text. Future reason IDs within this schema retain
             // their explanation as Unclassified without changing the error set.
@@ -146,7 +165,10 @@ internal static class SummaryCodec
                 throw new InvalidDataException("Invalid summary parameter outputs.");
 
             for (var outputIndex = 0; outputIndex < outputCount; outputIndex++)
-                outputs.Add(ReadValue(reader, method, arguments, symbols, limitations, 0, version));
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                outputs.Add(ReadValue(reader, method, arguments, symbols, limitations, 0, version, cancellationToken));
+            }
         }
 
         if (!symbols.MatchesReturnType(method.ReturnType, value))
@@ -205,9 +227,12 @@ internal static class SummaryCodec
         LibrarySymbols symbols,
         ImmutableArray<ErrorFlowLimitation>.Builder limitations,
         int depth,
-        int version)
+        int version,
+        CancellationToken cancellationToken)
     {
-        if (depth >= 32)
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (depth >= AnalysisLimits.EncodedValueDepth)
             throw new InvalidDataException("Summary nesting exceeds the metadata limit.");
 
         var kind = (ValueKind)reader.ReadByte();
@@ -227,14 +252,16 @@ internal static class SummaryCodec
 
         for (var errorIndex = 0; errorIndex < errorCount; errorIndex++)
         {
-            var type = SummaryTypeCodec.Read(reader, symbols.Compilation, method);
+            cancellationToken.ThrowIfCancellationRequested();
+            var type = SummaryTypeCodec.Read(reader, symbols.Compilation, method, cancellationToken: cancellationToken);
             var exact = reader.ReadBoolean();
             var excludedCount = SummaryTypeCodec.ReadCount(reader);
             var excludedTypes = ImmutableArray.CreateBuilder<ITypeSymbol>();
 
             for (var excludedIndex = 0; excludedIndex < excludedCount; excludedIndex++)
             {
-                var excludedType = SummaryTypeCodec.Read(reader, symbols.Compilation, method);
+                cancellationToken.ThrowIfCancellationRequested();
+                var excludedType = SummaryTypeCodec.Read(reader, symbols.Compilation, method, cancellationToken: cancellationToken);
 
                 if (excludedType is not null && symbols.IsError(excludedType))
                     excludedTypes.Add(excludedType);
@@ -259,7 +286,7 @@ internal static class SummaryCodec
             ValueKind.Rail => FlowValue.Rail(errors, maySucceed, mayBeInvalid),
             ValueKind.Error => FlowValue.Error(errors, mayBeNull),
             ValueKind.Boolean => FlowValue.Bool(boolean < 0 ? null : boolean == 1),
-            ValueKind.Awaitable => FlowValue.Awaitable(ReadValue(reader, method, arguments, symbols, limitations, depth + 1, version)),
+            ValueKind.Awaitable => FlowValue.Awaitable(ReadValue(reader, method, arguments, symbols, limitations, depth + 1, version, cancellationToken)),
             _ => throw new InvalidDataException("Unknown summary value kind.")
         };
 

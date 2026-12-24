@@ -13,8 +13,6 @@ namespace FlowOnRails.Analysis.Internal;
 /// <summary>Interprets operations and bounded calls to concrete methods in the current compilation.</summary>
 internal sealed partial class MethodFlowAnalysis
 {
-    private const int MaximumBlockVisits = 4096;
-    private const int MaximumCallDepth = 32;
     private readonly LibrarySymbols _librarySymbols;
     private readonly TypeSubstitution _types;
     private readonly MethodBodyResolver _methodBodies;
@@ -88,7 +86,7 @@ internal sealed partial class MethodFlowAnalysis
         // Recursive calls use the previous approximation for the same abstract
         // inputs. Start at bottom (no normal return), grow monotonically, and publish
         // a closed result only after every participating context stops changing.
-        for (var iteration = 0; iteration < 16; iteration++)
+        for (var iteration = 0; iteration < AnalysisLimits.RecursiveIterations; iteration++)
         {
             analysisSession.ApproximationChanged = false;
             rootApproximation.Active = true;
@@ -103,7 +101,7 @@ internal sealed partial class MethodFlowAnalysis
             if (!analysisSession.UsedRecursion || !analysisSession.ApproximationChanged)
                 break;
 
-            if (iteration == 15 || analysisSession.BlockVisits >= MaximumBlockVisits)
+            if (iteration == AnalysisLimits.RecursiveIterations - 1 || analysisSession.BlockVisits >= AnalysisLimits.BlockVisits)
             {
                 analysisSession.Limitations.Add(new ErrorFlowLimitation(
                     ErrorFlowLimitationCode.RecursionDidNotConverge, "Recursive analysis did not converge within the analysis budget"));
@@ -166,46 +164,34 @@ internal sealed partial class MethodFlowAnalysis
 
         // Isolate each call's explanations. Limitations from an earlier unrelated
         // call still affect the method summary, but must not leak into this Info.
-        var previousLimitations = _analysisSession.Limitations;
-        var previousUnresolvedConditions = _analysisSession.UnresolvedConditions;
-        _analysisSession.Limitations = [];
-        _analysisSession.UnresolvedConditions = false;
+        using var observationScope = _analysisSession.IsolateObservation();
 
-        try
+        var returnedValue = EvaluateInvocation(invocation, state);
+        var observedValue = returnedValue;
+
+        if (observedValue.UnwrapAwaitables().Kind is not (ValueKind.Rail or ValueKind.Bottom))
         {
-            var returnedValue = EvaluateInvocation(invocation, state);
-            var observedValue = returnedValue;
+            _analysisSession.Limitations.Add(new ErrorFlowLimitation(
+                ErrorFlowLimitationCode.ReturnValueUnrepresented, "The called method's returned value could not be represented"));
+            observedValue = UnknownValue(invocation.Type);
+        }
 
-            if (observedValue.UnwrapAwaitables().Kind is not (ValueKind.Rail or ValueKind.Bottom))
-            {
-                _analysisSession.Limitations.Add(new ErrorFlowLimitation(
-                    ErrorFlowLimitationCode.ReturnValueUnrepresented, "The called method's returned value could not be represented"));
-                observedValue = UnknownValue(invocation.Type);
-            }
+        var result = new MethodFlowResult(
+            observedValue,
+            _analysisSession.UnresolvedConditions,
+            [.. _analysisSession.Limitations.OrderBy(limitation => limitation.Message, StringComparer.Ordinal)]
+        );
 
-            var result = new MethodFlowResult(
-                observedValue,
-                _analysisSession.UnresolvedConditions,
-                [.. _analysisSession.Limitations.OrderBy(limitation => limitation.Message, StringComparer.Ordinal)]
+        if (_invocationResults.TryGetValue(invocation, out var previousResult))
+            result = new MethodFlowResult(
+                previousResult.ReturnValue.Join(observedValue),
+                previousResult.UnresolvedConditions || result.UnresolvedConditions,
+                [.. previousResult.Limitations.Union(result.Limitations).OrderBy(limitation => limitation.Message, StringComparer.Ordinal)]
             );
 
-            if (_invocationResults.TryGetValue(invocation, out var previousResult))
-                result = new MethodFlowResult(
-                    previousResult.ReturnValue.Join(observedValue),
-                    previousResult.UnresolvedConditions || result.UnresolvedConditions,
-                    [.. previousResult.Limitations.Union(result.Limitations).OrderBy(limitation => limitation.Message, StringComparer.Ordinal)]
-                );
+        _invocationResults[invocation] = result;
 
-            _invocationResults[invocation] = result;
-
-            return returnedValue;
-        }
-        finally
-        {
-            previousLimitations.UnionWith(_analysisSession.Limitations);
-            _analysisSession.Limitations = previousLimitations;
-            _analysisSession.UnresolvedConditions |= previousUnresolvedConditions;
-        }
+        return returnedValue;
     }
 
     private FlowValue EvaluateInvocation(IInvocationOperation invocation, FlowState state)
@@ -248,31 +234,45 @@ internal sealed partial class MethodFlowAnalysis
                 return receiver;
         }
 
-        if (_librarySymbols.IsAsyncOperator(invocation.TargetMethod)
-            && receiver.AwaitedValue is { Kind: ValueKind.Rail } sourceRail)
+        if (_librarySymbols.TryGetAsyncOperator(invocation.TargetMethod, out var operatorName))
         {
-            var operatorName = invocation.TargetMethod.Name == "BindValueTaskAsync"
-                ? "Bind"
-                : invocation.TargetMethod.Name.Substring(0, invocation.TargetMethod.Name.Length - "Async".Length);
-            var result = EvaluateRailOperation(invocation, sourceRail, arguments, state, operatorName, true);
+            // Traditional extension methods and explicit static calls bind the
+            // source as parameter zero; extension-block instance calls do not.
+            var parameterOffset = invocation.TargetMethod.IsStatic ? 1 : 0;
+            var source = parameterOffset == 0 ? receiver : arguments[0];
 
-            return FlowValue.Awaitable(result);
+            if (source.AwaitedValue is { Kind: ValueKind.Rail } sourceRail)
+            {
+                var result = EvaluateRailOperation(invocation, sourceRail, arguments, state,
+                    operatorName, true, parameterOffset);
+
+                return FlowValue.Awaitable(result);
+            }
         }
 
         if (_librarySymbols.IsRail(invocation.TargetMethod.ContainingType))
         {
             if (invocation.TargetMethod.IsStatic)
             {
-                if (invocation.TargetMethod.Name == "Ok")
-                    return invocation.Arguments.IsEmpty
+                if (invocation.TargetMethod.Name is "Ok" or "OkAsync")
+                {
+                    var success = invocation.Arguments.IsEmpty
                         ? FlowValue.Rail(ErrorSet.Empty, true)
                         : CreateSuccess(arguments[0], state);
 
-                if (invocation.TargetMethod.Name == "Fail")
-                    return CreateFailure(arguments[0], state);
+                    return invocation.TargetMethod.Name == "OkAsync" ? FlowValue.Awaitable(success) : success;
+                }
+
+                if (invocation.TargetMethod.Name is "Fail" or "FailAsync")
+                {
+                    var failure = CreateFailure(arguments[0], state);
+
+                    return invocation.TargetMethod.Name == "FailAsync" ? FlowValue.Awaitable(failure) : failure;
+                }
             }
-            else if (receiver.Kind == ValueKind.Rail)
-                return EvaluateRailOperation(invocation, receiver, arguments, state);
+            else if (receiver.Kind == ValueKind.Rail
+                && RailOperators.Instance.TryGetValue(invocation.TargetMethod.Name, out var modeledOperator))
+                return EvaluateRailOperation(invocation, receiver, arguments, state, modeledOperator);
         }
 
         if (invocation.TargetMethod.MethodKind == MethodKind.DelegateInvoke)
@@ -494,7 +494,7 @@ internal sealed partial class MethodFlowAnalysis
     private sealed class AnalysisSession
     {
         internal CancellationToken Cancellation { get; }
-        internal HashSet<ErrorFlowLimitation> Limitations { get; set; } = [];
+        internal HashSet<ErrorFlowLimitation> Limitations { get; private set; } = [];
         internal List<CallApproximation> Approximations { get; } = [];
         internal bool ApproximationChanged { get; set; }
         internal bool UsedRecursion { get; set; }
@@ -531,6 +531,33 @@ internal sealed partial class MethodFlowAnalysis
         internal int BlockVisits { get; set; }
         internal int ControlFlowDepth { get; set; }
         internal int EffectInvalidations { get; set; }
+
+        internal ObservationScope IsolateObservation() => new(this);
+
+        // Keep a call's explanations separate while retaining them in the root
+        // summary, including when evaluation throws or nested observations finish.
+        internal readonly struct ObservationScope : IDisposable
+        {
+            private readonly AnalysisSession _session;
+            private readonly HashSet<ErrorFlowLimitation> _previousLimitations;
+            private readonly bool _previousUnresolvedConditions;
+
+            internal ObservationScope(AnalysisSession session)
+            {
+                _session = session;
+                _previousLimitations = session.Limitations;
+                _previousUnresolvedConditions = session.UnresolvedConditions;
+                session.Limitations = [];
+                session.UnresolvedConditions = false;
+            }
+
+            public void Dispose()
+            {
+                _previousLimitations.UnionWith(_session.Limitations);
+                _session.Limitations = _previousLimitations;
+                _session.UnresolvedConditions |= _previousUnresolvedConditions;
+            }
+        }
 
         internal AnalysisSession(CancellationToken cancellationToken) => Cancellation = cancellationToken;
     }

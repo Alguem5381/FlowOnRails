@@ -57,22 +57,6 @@ internal sealed class MethodBodyResolver
                 && unit.Members.OfType<GlobalStatementSyntax>().FirstOrDefault() is { } globalStatement)
                 operation = semanticModel.GetOperation(globalStatement.Statement, cancellationToken);
 
-            if (declaration is PropertyDeclarationSyntax { ExpressionBody.Expression: { } expression })
-            {
-                operation = semanticModel.GetOperation(expression, cancellationToken);
-
-                while (operation?.Parent is { } parent)
-                    operation = parent;
-            }
-
-            if (declaration is IndexerDeclarationSyntax { ExpressionBody.Expression: { } indexerExpression })
-            {
-                operation = semanticModel.GetOperation(indexerExpression, cancellationToken);
-
-                while (operation?.Parent is { } parent)
-                    operation = parent;
-            }
-
             var nestedFunctions = new Stack<IMethodSymbol>();
 
             while (operation is not null)

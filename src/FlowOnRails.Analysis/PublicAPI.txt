@@ -1,0 +1,75 @@
+FlowOnRails.Analysis.ErrorFlowExpressionStatus.Analyzed = 0
+FlowOnRails.Analysis.ErrorFlowExpressionStatus.Unreachable = 1
+FlowOnRails.Analysis.ErrorFlowExpressionStatus.Unsupported = 2
+FlowOnRails.Analysis.ErrorFlowLimitationCode.AnalysisBudgetExceeded = 8
+FlowOnRails.Analysis.ErrorFlowLimitationCode.AsyncCapturedStateUntracked = 12
+FlowOnRails.Analysis.ErrorFlowLimitationCode.BodyUnavailable = 2
+FlowOnRails.Analysis.ErrorFlowLimitationCode.CallSiteUnavailable = 20
+FlowOnRails.Analysis.ErrorFlowLimitationCode.CallbackEffectsUntracked = 11
+FlowOnRails.Analysis.ErrorFlowLimitationCode.CapturedInputUnknown = 24
+FlowOnRails.Analysis.ErrorFlowLimitationCode.DeconstructionUntracked = 22
+FlowOnRails.Analysis.ErrorFlowLimitationCode.DelegateTargetUnknown = 21
+FlowOnRails.Analysis.ErrorFlowLimitationCode.EscapingClosure = 13
+FlowOnRails.Analysis.ErrorFlowLimitationCode.ExceptionFilterEffectsUntracked = 18
+FlowOnRails.Analysis.ErrorFlowLimitationCode.ExceptionFlowApproximation = 17
+FlowOnRails.Analysis.ErrorFlowLimitationCode.MetadataConflict = 6
+FlowOnRails.Analysis.ErrorFlowLimitationCode.MetadataInvalid = 4
+FlowOnRails.Analysis.ErrorFlowLimitationCode.MetadataMissing = 3
+FlowOnRails.Analysis.ErrorFlowLimitationCode.MetadataTypeUnavailable = 7
+FlowOnRails.Analysis.ErrorFlowLimitationCode.MetadataUnsupportedVersion = 5
+FlowOnRails.Analysis.ErrorFlowLimitationCode.OpenDispatch = 1
+FlowOnRails.Analysis.ErrorFlowLimitationCode.RecursionDidNotConverge = 9
+FlowOnRails.Analysis.ErrorFlowLimitationCode.ReferenceAliasUntracked = 23
+FlowOnRails.Analysis.ErrorFlowLimitationCode.ReferenceEffectsUntracked = 10
+FlowOnRails.Analysis.ErrorFlowLimitationCode.ReturnValueUnrepresented = 19
+FlowOnRails.Analysis.ErrorFlowLimitationCode.StorageUntracked = 14
+FlowOnRails.Analysis.ErrorFlowLimitationCode.Unclassified = 0
+FlowOnRails.Analysis.ErrorFlowLimitationCode.UnsupportedConversion = 16
+FlowOnRails.Analysis.ErrorFlowLimitationCode.UnsupportedOperation = 15
+FlowOnRails.Analysis.ErrorFlowSummaryOrigin.AssemblyMetadata = 1
+FlowOnRails.Analysis.ErrorFlowSummaryOrigin.OpenContract = 2
+FlowOnRails.Analysis.ErrorFlowSummaryOrigin.SourceBody = 0
+public FlowOnRails.Analysis.ErrorFlowAnalysis.ErrorFlowAnalysis(Microsoft.CodeAnalysis.Compilation compilation)
+public FlowOnRails.Analysis.ErrorFlowExpressionStatus FlowOnRails.Analysis.ErrorFlowExpressionResult.Status { get; }
+public FlowOnRails.Analysis.ErrorFlowExpressionStatus.ErrorFlowExpressionStatus()
+public FlowOnRails.Analysis.ErrorFlowLimitationCode FlowOnRails.Analysis.ErrorFlowLimitation.Code { get; }
+public FlowOnRails.Analysis.ErrorFlowLimitationCode.ErrorFlowLimitationCode()
+public FlowOnRails.Analysis.ErrorFlowSummary FlowOnRails.Analysis.ErrorFlowAnalysis.AnalyzeMethod(Microsoft.CodeAnalysis.IMethodSymbol method, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+public FlowOnRails.Analysis.ErrorFlowSummary? FlowOnRails.Analysis.ErrorFlowExpressionResult.Summary { get; }
+public FlowOnRails.Analysis.ErrorFlowSummaryOrigin FlowOnRails.Analysis.ErrorFlowSummary.Origin { get; }
+public FlowOnRails.Analysis.ErrorFlowSummaryOrigin.ErrorFlowSummaryOrigin()
+public Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax FlowOnRails.Analysis.ErrorFlowExpressionResult.Expression { get; }
+public Microsoft.CodeAnalysis.ITypeSymbol FlowOnRails.Analysis.ErrorFlowCase.Type { get; }
+public System.Collections.Immutable.ImmutableArray<FlowOnRails.Analysis.ErrorFlowCase> FlowOnRails.Analysis.ErrorFlowSummary.ErrorCases { get; }
+public System.Collections.Immutable.ImmutableArray<FlowOnRails.Analysis.ErrorFlowExpressionResult> FlowOnRails.Analysis.ErrorFlowAnalysis.AnalyzeExpressions(Microsoft.CodeAnalysis.IMethodSymbol body, System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+public System.Collections.Immutable.ImmutableArray<FlowOnRails.Analysis.ErrorFlowLimitation> FlowOnRails.Analysis.ErrorFlowExpressionResult.LimitationDetails { get; }
+public System.Collections.Immutable.ImmutableArray<FlowOnRails.Analysis.ErrorFlowLimitation> FlowOnRails.Analysis.ErrorFlowSummary.LimitationDetails { get; }
+public System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.ITypeSymbol> FlowOnRails.Analysis.ErrorFlowCase.ExcludedTypes { get; }
+public System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.ITypeSymbol> FlowOnRails.Analysis.ErrorFlowSummary.KnownErrorTypes { get; }
+public System.Collections.Immutable.ImmutableArray<string> FlowOnRails.Analysis.ErrorFlowSummary.Limitations { get; }
+public bool FlowOnRails.Analysis.ErrorFlowAnalysis.CanAnalyze(Microsoft.CodeAnalysis.IMethodSymbol? method)
+public bool FlowOnRails.Analysis.ErrorFlowAnalysis.CanAnalyze(Microsoft.CodeAnalysis.IMethodSymbol? method) parameter method [System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)]
+public bool FlowOnRails.Analysis.ErrorFlowAnalysis.TryAnalyzeMethod(Microsoft.CodeAnalysis.IMethodSymbol? method, out FlowOnRails.Analysis.ErrorFlowSummary? summary, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+public bool FlowOnRails.Analysis.ErrorFlowAnalysis.TryAnalyzeMethod(Microsoft.CodeAnalysis.IMethodSymbol? method, out FlowOnRails.Analysis.ErrorFlowSummary? summary, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) parameter summary [System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)]
+public bool FlowOnRails.Analysis.ErrorFlowCase.IsExact { get; }
+public bool FlowOnRails.Analysis.ErrorFlowLimitation.Equals(FlowOnRails.Analysis.ErrorFlowLimitation? other)
+public bool FlowOnRails.Analysis.ErrorFlowSummary.HasUnknownErrors { get; }
+public bool FlowOnRails.Analysis.ErrorFlowSummary.HasUnresolvedConditions { get; }
+public bool FlowOnRails.Analysis.ErrorFlowSummary.MayBeInvalid { get; }
+public bool FlowOnRails.Analysis.ErrorFlowSummary.MayProduceResult { get; }
+public bool FlowOnRails.Analysis.ErrorFlowSummary.MayReturnNull { get; }
+public bool FlowOnRails.Analysis.ErrorFlowSummary.MaySucceed { get; }
+public enum FlowOnRails.Analysis.ErrorFlowExpressionStatus
+public enum FlowOnRails.Analysis.ErrorFlowLimitationCode
+public enum FlowOnRails.Analysis.ErrorFlowSummaryOrigin
+public override bool FlowOnRails.Analysis.ErrorFlowLimitation.Equals(object? other)
+public override int FlowOnRails.Analysis.ErrorFlowLimitation.GetHashCode()
+public override string FlowOnRails.Analysis.ErrorFlowLimitation.ToString()
+public sealed class FlowOnRails.Analysis.ErrorFlowAnalysis
+public sealed class FlowOnRails.Analysis.ErrorFlowCase
+public sealed class FlowOnRails.Analysis.ErrorFlowExpressionResult
+public sealed class FlowOnRails.Analysis.ErrorFlowLimitation : interface System.IEquatable<FlowOnRails.Analysis.ErrorFlowLimitation>
+public sealed class FlowOnRails.Analysis.ErrorFlowSummary
+public static bool FlowOnRails.Analysis.ErrorFlowAnalysis.TryCreate(Microsoft.CodeAnalysis.Compilation compilation, out FlowOnRails.Analysis.ErrorFlowAnalysis? analysis)
+public static bool FlowOnRails.Analysis.ErrorFlowAnalysis.TryCreate(Microsoft.CodeAnalysis.Compilation compilation, out FlowOnRails.Analysis.ErrorFlowAnalysis? analysis) parameter analysis [System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)]
+public string FlowOnRails.Analysis.ErrorFlowLimitation.Message { get; }

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 using Microsoft.CodeAnalysis;
 
@@ -13,7 +14,7 @@ internal static class SummaryTypeCodec
 {
     internal static void Write(BinaryWriter writer, ITypeSymbol type, IMethodSymbol method, int depth = 0)
     {
-        if (depth >= 32)
+        if (depth >= AnalysisLimits.EncodedTypeDepth)
         {
             writer.Write((byte)0);
 
@@ -82,9 +83,12 @@ internal static class SummaryTypeCodec
         BinaryReader reader,
         Compilation compilation,
         IMethodSymbol method,
-        int depth = 0)
+        int depth = 0,
+        CancellationToken cancellationToken = default)
     {
-        if (depth >= 32)
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (depth >= AnalysisLimits.EncodedTypeDepth)
             throw new InvalidDataException("Type nesting exceeds the metadata limit.");
 
         switch (reader.ReadByte())
@@ -110,14 +114,18 @@ internal static class SummaryTypeCodec
                 var typeOrdinal = ReadCount(reader);
 
                 for (var owner = method.ContainingType; owner is not null; owner = owner.ContainingType)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     if (MetadataName(owner) == ownerName)
                         return typeOrdinal < owner.TypeArguments.Length ? owner.TypeArguments[typeOrdinal] : null;
+                }
 
                 return null;
 
             case 4:
                 var rank = ReadCount(reader);
-                var elementType = Read(reader, compilation, method, depth + 1);
+                var elementType = Read(reader, compilation, method, depth + 1, cancellationToken);
 
                 return elementType is null || rank is < 1 or > 32
                     ? null
@@ -127,18 +135,21 @@ internal static class SummaryTypeCodec
                 var assemblyIdentity = reader.ReadString();
                 var metadataName = reader.ReadString();
                 var containingType = reader.ReadBoolean()
-                    ? Read(reader, compilation, method, depth + 1) as INamedTypeSymbol
+                    ? Read(reader, compilation, method, depth + 1, cancellationToken) as INamedTypeSymbol
                     : null;
                 var argumentCount = ReadCount(reader);
                 var arguments = new ITypeSymbol?[argumentCount];
 
                 for (var argumentIndex = 0; argumentIndex < argumentCount; argumentIndex++)
-                    arguments[argumentIndex] = Read(reader, compilation, method, depth + 1);
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    arguments[argumentIndex] = Read(reader, compilation, method, depth + 1, cancellationToken);
+                }
 
                 var assembly = compilation.Assembly.Identity.ToString() == assemblyIdentity
                     ? compilation.Assembly
                     : compilation.SourceModule.ReferencedAssemblySymbols.FirstOrDefault(candidate =>
-                        candidate.Identity.ToString() == assemblyIdentity);
+                        MatchesAssembly(candidate, assemblyIdentity, cancellationToken));
                 var definition = assembly?.GetTypeByMetadataName(metadataName);
 
                 if (definition is null
@@ -165,11 +176,19 @@ internal static class SummaryTypeCodec
         }
     }
 
+    private static bool MatchesAssembly(
+        IAssemblySymbol candidate, string assemblyIdentity, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return candidate.Identity.ToString() == assemblyIdentity;
+    }
+
     internal static int ReadCount(BinaryReader reader)
     {
         var count = reader.ReadInt32();
 
-        if (count is < 0 or > 4096)
+        if (count is < 0 or > AnalysisLimits.EncodedCollectionLength)
             throw new InvalidDataException("Invalid metadata count.");
 
         return count;

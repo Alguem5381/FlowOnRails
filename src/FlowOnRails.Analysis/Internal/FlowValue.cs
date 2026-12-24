@@ -24,6 +24,8 @@ internal enum ParameterProjection
     RailErrorsToFailure
 }
 
+// Outcome possibilities and refinement permissions are separate. See
+// docs/design/analysis-domain-and-summaries.md before changing join/dependency rules.
 internal sealed class FlowValue
 {
     internal static readonly FlowValue Other = new(ValueKind.Other);
@@ -138,19 +140,27 @@ internal sealed class FlowValue
         if (Kind != other.Kind)
             return Other;
 
+        var hasCompatibleDependency = ParameterOrigin == other.ParameterOrigin && Projection == other.Projection;
+        var joinedTargets = Targets.Concat(other.Targets.Where(target => !Targets.Any(existing => existing.SameAs(target))));
+        var exceedsTargetLimit = Targets.Length + other.Targets.Length > AnalysisLimits.CallableTargets;
+        var joinedAwaitedValue = AwaitedValue is { } awaitedValue && other.AwaitedValue is { } otherAwaitedValue
+            ? awaitedValue.Join(otherAwaitedValue)
+            : null;
+
         return new FlowValue(
-            Kind, Errors.Union(other.Errors), MaySucceed || other.MaySucceed,
-            MayBeInvalid || other.MayBeInvalid, MayBeNull || other.MayBeNull,
-            Boolean == other.Boolean ? Boolean : null,
-            Condition?.SameAs(other.Condition) == true ? Condition : null,
-            RailSource.Equals(other.RailSource) ? RailSource : null,
-            AwaitedValue is { } awaitedValue && other.AwaitedValue is { } otherAwaited
-                ? awaitedValue.Join(otherAwaited)
-                : null,
-            ParameterOrigin == other.ParameterOrigin && Projection == other.Projection ? ParameterOrigin : null,
-            [.. Targets.Concat(other.Targets.Where(target => !Targets.Any(existing => existing.SameAs(target)))).Take(16)],
-            HasUnknownTarget || other.HasUnknownTarget || Targets.Length + other.Targets.Length > 16,
-            Projection == other.Projection ? Projection : ParameterProjection.Identity
+            kind: Kind,
+            errors: Errors.Union(other.Errors),
+            maySucceed: MaySucceed || other.MaySucceed,
+            mayBeInvalid: MayBeInvalid || other.MayBeInvalid,
+            mayBeNull: MayBeNull || other.MayBeNull,
+            boolean: Boolean == other.Boolean ? Boolean : null,
+            condition: Condition?.SameAs(other.Condition) == true ? Condition : null,
+            railSource: RailSource.Equals(other.RailSource) ? RailSource : null,
+            awaitedValue: joinedAwaitedValue,
+            parameterOrigin: hasCompatibleDependency ? ParameterOrigin : null,
+            targets: [.. joinedTargets.Take(AnalysisLimits.CallableTargets)],
+            hasUnknownTarget: HasUnknownTarget || other.HasUnknownTarget || exceedsTargetLimit,
+            projection: Projection == other.Projection ? Projection : ParameterProjection.Identity
         );
     }
 

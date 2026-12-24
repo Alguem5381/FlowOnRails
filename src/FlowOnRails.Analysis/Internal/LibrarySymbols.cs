@@ -89,10 +89,14 @@ internal sealed class LibrarySymbols
         || SymbolEqualityComparer.Default.Equals(type.OriginalDefinition,
             Compilation.GetTypeByMetadataName("System.Threading.Tasks.ValueTask`1"));
 
-    internal bool IsAsyncOperator(IMethodSymbol method) =>
-        SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, Error.ContainingAssembly)
-        && method.ContainingNamespace.ToDisplayString() == "FlowOnRails.Extensions.Tasks"
-        && method.Name.EndsWith("Async", System.StringComparison.Ordinal);
+    internal bool TryGetAsyncOperator(IMethodSymbol method, out string? operatorName)
+    {
+        operatorName = null;
+
+        return SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, Error.ContainingAssembly)
+            && method.ContainingNamespace.ToDisplayString() == "FlowOnRails.Extensions.Tasks"
+            && RailOperators.Async.TryGetValue(method.Name, out operatorName);
+    }
 
     internal FlowValue OpenContract(IMethodSymbol methodSymbol)
     {
