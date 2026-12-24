@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace FlowOnRails.AspNetCore.Generators.Tests;
 
-public class GeneratorTests
+public partial class GeneratorTests
 {
     private const string Imports = """
         using FlowOnRails;

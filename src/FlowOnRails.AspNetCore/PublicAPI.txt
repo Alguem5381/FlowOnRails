@@ -1,0 +1,91 @@
+FlowOnRails.AspNetCore.Visibility.RuleBehavior.GenericProblem = 0
+FlowOnRails.AspNetCore.Visibility.RuleBehavior.NearestAncestorMapping = 2
+FlowOnRails.AspNetCore.Visibility.RuleBehavior.TranslateEachType = 1
+public FlowOnRails.AspNetCore.Translation.AutomaticExtensionsAttribute.AutomaticExtensionsAttribute()
+public FlowOnRails.AspNetCore.Translation.ErrorAssemblyAttribute.ErrorAssemblyAttribute(System.Type marker)
+public FlowOnRails.AspNetCore.Translation.GenericProblemAttribute.GenericProblemAttribute(int status = 500)
+public FlowOnRails.AspNetCore.Translation.HttpProblemAttribute.HttpProblemAttribute(int status)
+public FlowOnRails.AspNetCore.Translation.ProblemTranslator FlowOnRails.AspNetCore.Translation.TranslationBuilder.Build()
+public FlowOnRails.AspNetCore.Translation.TranslationBuilder.TranslationBuilder()
+public FlowOnRails.AspNetCore.Translation.UseDataFieldAttribute.UseDataFieldAttribute()
+public FlowOnRails.AspNetCore.Visibility.ErrorPolicy FlowOnRails.AspNetCore.Visibility.PolicyBuilder.Build()
+public FlowOnRails.AspNetCore.Visibility.ExposureDecision FlowOnRails.AspNetCore.Visibility.ErrorPolicy.Resolve(System.Type errorType, System.Type? controllerType = null)
+public FlowOnRails.AspNetCore.Visibility.ExposureDecision FlowOnRails.AspNetCore.Visibility.ErrorPolicy.ResolveForRequest(FlowOnRails.Error error, Microsoft.AspNetCore.Http.HttpContext httpContext)
+public FlowOnRails.AspNetCore.Visibility.PolicyBuilder.PolicyBuilder()
+public FlowOnRails.AspNetCore.Visibility.RuleBehavior FlowOnRails.AspNetCore.Visibility.ExposureDecision.Behavior { get; }
+public FlowOnRails.AspNetCore.Visibility.RuleBehavior.RuleBehavior()
+public FlowOnRails.AspNetCore.Visibility.RuleScope FlowOnRails.AspNetCore.Visibility.PolicyBuilder.Global { get; }
+public FlowOnRails.AspNetCore.Visibility.RuleSelection FlowOnRails.AspNetCore.Visibility.RuleScope.For<TError>() where TError : FlowOnRails.Error
+public FlowOnRails.AspNetCore.Visibility.RuleSelection FlowOnRails.AspNetCore.Visibility.RuleScope.ForDescendantsOf<TError>() where TError : FlowOnRails.Error
+public FlowOnRails.AspNetCore.Visibility.RuleSelection FlowOnRails.AspNetCore.Visibility.RuleScope.ForTree<TError>() where TError : FlowOnRails.Error
+public Microsoft.AspNetCore.Http.IResult FlowOnRails.AspNetCore.Translation.RailResultExtensions.extension(FlowOnRails.Rail).ToHttpResult(System.Func<Microsoft.AspNetCore.Http.IResult> onSuccess)
+public Microsoft.AspNetCore.Http.IResult FlowOnRails.AspNetCore.Translation.RailResultExtensions.extension<TValue>(FlowOnRails.RailFor<TValue>).ToHttpResult(System.Func<TValue, Microsoft.AspNetCore.Http.IResult> onSuccess)
+public Microsoft.AspNetCore.Mvc.ActionResult FlowOnRails.AspNetCore.Translation.RailResultExtensions.extension(FlowOnRails.Rail).ToActionResult(System.Func<Microsoft.AspNetCore.Mvc.IActionResult> onSuccess)
+public Microsoft.AspNetCore.Mvc.ActionResult FlowOnRails.AspNetCore.Translation.RailResultExtensions.extension<TValue>(FlowOnRails.RailFor<TValue>).ToActionResult(System.Func<TValue, Microsoft.AspNetCore.Mvc.IActionResult> onSuccess)
+public Microsoft.AspNetCore.Mvc.ProblemDetails FlowOnRails.AspNetCore.Translation.ProblemTranslator.Translate(FlowOnRails.Error error, Microsoft.AspNetCore.Http.HttpContext context, FlowOnRails.AspNetCore.Visibility.ErrorPolicy policy)
+public Microsoft.Extensions.DependencyInjection.IServiceCollection Microsoft.Extensions.DependencyInjection.ErrorPolicyServiceExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection).AddFlowOnRailsVisibility(System.Action<FlowOnRails.AspNetCore.Visibility.PolicyBuilder> configure)
+public Microsoft.Extensions.DependencyInjection.IServiceCollection Microsoft.Extensions.DependencyInjection.TranslationServiceExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection).AddFlowOnRailsTranslation(System.Action<FlowOnRails.AspNetCore.Translation.TranslationBuilder> configure)
+public System.Collections.Generic.IReadOnlyList<System.Type> FlowOnRails.AspNetCore.Visibility.ExposureDecision.TranslationCandidates { get; }
+public System.Type FlowOnRails.AspNetCore.Translation.ErrorAssemblyAttribute.Marker { get; }
+public TBuilder Microsoft.AspNetCore.Builder.ErrorPolicyEndpointExtensions.extension<TBuilder>(TBuilder).WithErrorVisibility(System.Action<FlowOnRails.AspNetCore.Visibility.RuleScope> configure)
+public class FlowOnRails.AspNetCore.Visibility.RuleScope
+public enum FlowOnRails.AspNetCore.Visibility.RuleBehavior
+public int FlowOnRails.AspNetCore.Translation.GenericProblemAttribute.Status { get; }
+public int FlowOnRails.AspNetCore.Translation.HttpProblemAttribute.Status { get; }
+public sealed class FlowOnRails.AspNetCore.Translation.AutomaticExtensionsAttribute : class System.Attribute
+public sealed class FlowOnRails.AspNetCore.Translation.ErrorAssemblyAttribute : class System.Attribute
+public sealed class FlowOnRails.AspNetCore.Translation.GenericProblemAttribute : class System.Attribute
+public sealed class FlowOnRails.AspNetCore.Translation.GenericProblemBuilder
+public sealed class FlowOnRails.AspNetCore.Translation.HttpProblemAttribute : class System.Attribute
+public sealed class FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError> where TError : FlowOnRails.Error
+public sealed class FlowOnRails.AspNetCore.Translation.ProblemTranslator
+public sealed class FlowOnRails.AspNetCore.Translation.TranslationBuilder
+public sealed class FlowOnRails.AspNetCore.Translation.UseDataFieldAttribute : class System.Attribute
+public sealed class FlowOnRails.AspNetCore.Visibility.ErrorPolicy
+public sealed class FlowOnRails.AspNetCore.Visibility.ExposureDecision
+public sealed class FlowOnRails.AspNetCore.Visibility.PolicyBuilder
+public sealed class FlowOnRails.AspNetCore.Visibility.RuleSelection
+public sealed class FlowOnRails.AspNetCore.Visibility.RuleTree : class FlowOnRails.AspNetCore.Visibility.RuleScope
+public static FlowOnRails.AspNetCore.Translation.RailResultExtensions.extension(FlowOnRails.Rail)
+public static FlowOnRails.AspNetCore.Translation.RailResultExtensions.extension<TValue>(FlowOnRails.RailFor<TValue>) where TValue : notnull
+public static Microsoft.AspNetCore.Builder.ErrorPolicyEndpointExtensions.extension<TBuilder>(TBuilder) where TBuilder : class, Microsoft.AspNetCore.Builder.IEndpointConventionBuilder
+public static Microsoft.AspNetCore.Http.IResult FlowOnRails.AspNetCore.Translation.RailResultExtensions.ToHttpResult(this FlowOnRails.Rail rail, System.Func<Microsoft.AspNetCore.Http.IResult> onSuccess)
+public static Microsoft.AspNetCore.Http.IResult FlowOnRails.AspNetCore.Translation.RailResultExtensions.ToHttpResult<TValue>(this FlowOnRails.RailFor<TValue> rail, System.Func<TValue, Microsoft.AspNetCore.Http.IResult> onSuccess) where TValue : notnull
+public static Microsoft.AspNetCore.Mvc.ActionResult FlowOnRails.AspNetCore.Translation.RailResultExtensions.ToActionResult(this FlowOnRails.Rail rail, System.Func<Microsoft.AspNetCore.Mvc.IActionResult> onSuccess)
+public static Microsoft.AspNetCore.Mvc.ActionResult FlowOnRails.AspNetCore.Translation.RailResultExtensions.ToActionResult<TValue>(this FlowOnRails.RailFor<TValue> rail, System.Func<TValue, Microsoft.AspNetCore.Mvc.IActionResult> onSuccess) where TValue : notnull
+public static Microsoft.Extensions.DependencyInjection.ErrorPolicyServiceExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+public static Microsoft.Extensions.DependencyInjection.IServiceCollection Microsoft.Extensions.DependencyInjection.ErrorPolicyServiceExtensions.AddFlowOnRailsVisibility(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<FlowOnRails.AspNetCore.Visibility.PolicyBuilder> configure)
+public static Microsoft.Extensions.DependencyInjection.IServiceCollection Microsoft.Extensions.DependencyInjection.TranslationServiceExtensions.AddFlowOnRailsTranslation(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<FlowOnRails.AspNetCore.Translation.TranslationBuilder> configure)
+public static Microsoft.Extensions.DependencyInjection.TranslationServiceExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+public static TBuilder Microsoft.AspNetCore.Builder.ErrorPolicyEndpointExtensions.WithErrorVisibility<TBuilder>(this TBuilder endpoints, System.Action<FlowOnRails.AspNetCore.Visibility.RuleScope> configure) where TBuilder : class, Microsoft.AspNetCore.Builder.IEndpointConventionBuilder
+public static class FlowOnRails.AspNetCore.Translation.RailResultExtensions
+public static class Microsoft.AspNetCore.Builder.ErrorPolicyEndpointExtensions
+public static class Microsoft.Extensions.DependencyInjection.ErrorPolicyServiceExtensions
+public static class Microsoft.Extensions.DependencyInjection.TranslationServiceExtensions
+public void FlowOnRails.AspNetCore.Translation.GenericProblemBuilder.Detail(System.Func<Microsoft.AspNetCore.Http.HttpContext, string?> factory)
+public void FlowOnRails.AspNetCore.Translation.GenericProblemBuilder.Detail(string value)
+public void FlowOnRails.AspNetCore.Translation.GenericProblemBuilder.Extensions(System.Action<Microsoft.AspNetCore.Http.HttpContext, System.Collections.Generic.IDictionary<string, object?>> configure)
+public void FlowOnRails.AspNetCore.Translation.GenericProblemBuilder.Instance(System.Func<Microsoft.AspNetCore.Http.HttpContext, string?> factory)
+public void FlowOnRails.AspNetCore.Translation.GenericProblemBuilder.Instance(string value)
+public void FlowOnRails.AspNetCore.Translation.GenericProblemBuilder.Title(string value)
+public void FlowOnRails.AspNetCore.Translation.GenericProblemBuilder.Type(string value)
+public void FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>.Detail(System.Func<TError, Microsoft.AspNetCore.Http.HttpContext, string?> factory)
+public void FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>.Detail(System.Func<TError, string?> factory)
+public void FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>.Detail(string value)
+public void FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>.Extensions(System.Action<TError, System.Collections.Generic.IDictionary<string, object?>> configure)
+public void FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>.Instance(System.Func<TError, Microsoft.AspNetCore.Http.HttpContext, string?> factory)
+public void FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>.Instance(string value)
+public void FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>.Title(string value)
+public void FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>.Type(string value)
+public void FlowOnRails.AspNetCore.Translation.TranslationBuilder.Add<TError>(int status, System.Action<FlowOnRails.AspNetCore.Translation.ProblemBuilder<TError>> configure, System.Action<TError, System.Collections.Generic.IDictionary<string, object?>>? automatic = null, bool useDataField = false) where TError : FlowOnRails.Error
+public void FlowOnRails.AspNetCore.Translation.TranslationBuilder.Discover(params System.Type[] types)
+public void FlowOnRails.AspNetCore.Translation.TranslationBuilder.Generic(int status, System.Action<FlowOnRails.AspNetCore.Translation.GenericProblemBuilder> configure)
+public void FlowOnRails.AspNetCore.Visibility.PolicyBuilder.ForController<TController>(System.Action<FlowOnRails.AspNetCore.Visibility.RuleScope> configure) where TController : class
+public void FlowOnRails.AspNetCore.Visibility.RuleScope.ForDescendantsOf<TError>(System.Action<FlowOnRails.AspNetCore.Visibility.RuleTree> configure) where TError : FlowOnRails.Error
+public void FlowOnRails.AspNetCore.Visibility.RuleScope.ForTree<TError>(System.Action<FlowOnRails.AspNetCore.Visibility.RuleTree> configure) where TError : FlowOnRails.Error
+public void FlowOnRails.AspNetCore.Visibility.RuleSelection.TranslateEachType()
+public void FlowOnRails.AspNetCore.Visibility.RuleSelection.UseGenericProblem()
+public void FlowOnRails.AspNetCore.Visibility.RuleSelection.UseNearestAncestorMapping()
+public void FlowOnRails.AspNetCore.Visibility.RuleTree.TranslateEachType()
+public void FlowOnRails.AspNetCore.Visibility.RuleTree.UseGenericProblem()
+public void FlowOnRails.AspNetCore.Visibility.RuleTree.UseNearestAncestorMapping()

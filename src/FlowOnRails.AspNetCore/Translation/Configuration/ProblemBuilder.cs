@@ -55,6 +55,7 @@ public sealed class ProblemBuilder<TError> where TError : Error
     }
 
     /// <summary>Sets the URI reference identifying an occurrence.</summary>
+    /// <remarks>The fixed value is validated when configured.</remarks>
     public void Instance(string value)
     {
         ProblemFields.ValidateUri(value);
@@ -63,6 +64,7 @@ public sealed class ProblemBuilder<TError> where TError : Error
     }
 
     /// <summary>Creates an occurrence URI using the selected contract and current request.</summary>
+    /// <remarks>The factory runs for each translated request. Its result may be null and is not URI-validated.</remarks>
     public void Instance(Func<TError, HttpContext, string?> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);

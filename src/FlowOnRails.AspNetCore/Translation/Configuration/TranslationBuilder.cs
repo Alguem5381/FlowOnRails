@@ -11,7 +11,12 @@ public sealed class TranslationBuilder
     private readonly Dictionary<Type, Func<Error, HttpContext, ProblemDetails>?> _mappings = [];
     private Func<HttpContext, ProblemDetails>? _generic;
 
-    /// <summary>Records accessible closed contracts discovered by a generated catalog.</summary>
+    /// <summary>Records closed error types without registering a translation for them.</summary>
+    /// <remarks>
+    /// Recording a type does not make it translatable or expose a discovery registry.
+    /// It continues to use the generic fallback until an applicable mapping is added.
+    /// Calling this method again does not replace an existing mapping.
+    /// </remarks>
     public void Discover(params Type[] types)
     {
         ArgumentNullException.ThrowIfNull(types);

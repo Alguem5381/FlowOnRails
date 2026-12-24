@@ -12,6 +12,22 @@ public class TranslationTests
     private sealed record OptionalError(string? Reason) : Error;
 
     [Fact]
+    public void DiscoveredContracts_RequireAMappingAndDoNotReplaceAnExistingOne()
+    {
+        var builder = new TranslationBuilder();
+        builder.Discover(typeof(OptionalError));
+        var error = new OptionalError(null);
+        var policy = Visible<OptionalError>();
+
+        Assert.Equal(500, builder.Build().Translate(error, new DefaultHttpContext(), policy).Status);
+        builder.Add<OptionalError>(422, problem => problem.Title("Mapped"));
+        builder.Discover(typeof(OptionalError));
+        var mapped = builder.Build().Translate(error, new DefaultHttpContext(), policy);
+        Assert.Equal(422, mapped.Status);
+        Assert.Equal("Mapped", mapped.Title);
+    }
+
+    [Fact]
     public void HiddenError_DoesNotExecuteFactoriesOrProjectors()
     {
         var builder = new TranslationBuilder();

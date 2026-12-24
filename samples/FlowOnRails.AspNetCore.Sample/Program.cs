@@ -11,7 +11,19 @@ builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<UserService>();
 
 builder.Services.AddFlowOnRailsVisibility(policy =>
-    policy.Global.ForTree<SampleError>().TranslateEachType());
+{
+    policy.Global.ForTree<SampleError>().TranslateEachType();
+
+    policy.ForController<UsersController>(scope =>
+    {
+        scope.ForDescendantsOf<SampleError>()
+            .UseGenericProblem();
+
+        scope.ForTree<MyError>().TranslateEachType();
+
+        scope.ForTree<SampleError>().UseNearestAncestorMapping();
+    });
+});
 
 builder.Services.AddApiProblems();
 
@@ -36,3 +48,5 @@ app.MapGet(
 );
 
 app.Run();
+
+public record MyError : Error;

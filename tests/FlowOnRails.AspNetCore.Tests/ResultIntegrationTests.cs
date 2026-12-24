@@ -5,9 +5,9 @@ using System.Text.Json;
 
 using FlowOnRails.AspNetCore.Translation;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -144,7 +144,7 @@ public class ResultIntegrationTests
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.WebHost.UseTestServer();
         builder.Services.AddControllers().AddApplicationPart(typeof(TranslationController).Assembly)
             .AddJsonOptions(options => options.JsonSerializerOptions.PropertyNamingPolicy = null)
             .AddXmlSerializerFormatters();
@@ -185,7 +185,7 @@ public class ResultIntegrationTests
         return app;
     }
 
-    private static HttpClient Client(WebApplication app) => new() { BaseAddress = new Uri(app.Urls.Single()) };
+    private static HttpClient Client(WebApplication app) => app.GetTestClient();
 
     private sealed class ContextResult : IActionResult
     {

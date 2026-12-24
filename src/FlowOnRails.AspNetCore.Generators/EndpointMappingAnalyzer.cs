@@ -9,12 +9,13 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.Text;
 
 namespace FlowOnRails.AspNetCore.Generators;
 
 /// <summary>Checks statically configured HTTP visibility against exact endpoint error cases.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
+public sealed partial class EndpointMappingAnalyzer : DiagnosticAnalyzer
 {
     private static readonly DiagnosticDescriptor MissingMapping = new(
         "FORHTTP009", "Visible endpoint error has no translation",
@@ -42,21 +43,25 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    private sealed class Inspection(CompilationAnalysisContext context, ErrorFlowAnalysis analysis)
+    private sealed partial class Inspection(CompilationAnalysisContext context, ErrorFlowAnalysis analysis)
     {
         private readonly Compilation _compilation = context.Compilation;
         private readonly CancellationToken _cancellation = context.CancellationToken;
+        private readonly EndpointPolicyResolver _policyResolver = new(context.Compilation);
         private readonly Dictionary<ISymbol, Application> _applications = new(SymbolEqualityComparer.Default);
         private readonly Dictionary<RouteKey, Scope> _routeScopes = new();
         private readonly Dictionary<ISymbol, ExpressionSyntax> _initializers = new(SymbolEqualityComparer.Default);
         private readonly List<(InvocationExpressionSyntax Syntax, SemanticModel Model)> _calls = [];
         private readonly HashSet<(SyntaxTree Tree, int Position, string Reason)> _reported = [];
         private readonly HashSet<INamedTypeSymbol> _sourceTypes = new(SymbolEqualityComparer.Default);
+        private (InvocationExpressionSyntax Syntax, SemanticModel Model)[] _controllerRoutes = [];
         private readonly Dictionary<IMethodSymbol, ImmutableArray<ErrorFlowExpressionResult>> _bodyResults = new(SymbolEqualityComparer.Default);
 
         internal void Run()
         {
             CollectSourceDeclarations();
+
+            _controllerRoutes = _calls.Where(item => IsControllerMap(GetInvokedMethod(item.Syntax, item.Model))).ToArray();
 
             ReadApplicationRegistrations();
             ReadEndpointVisibility();
@@ -140,9 +145,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                     || !IsControllerAction(action))
                     continue;
 
-                var controllerRoutes = _calls
-                    .Where(item => IsControllerMap(GetInvokedMethod(item.Syntax, item.Model)))
-                    .ToArray();
+                var controllerRoutes = _controllerRoutes;
                 if (controllerRoutes.Length == 0)
                     continue;
 
@@ -187,7 +190,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                 app.Global.Unknown = true;
 
             app.HasPolicy = true;
-            ParseCallback(LastArgument(call), model, app.Global, app, true);
+            ParseCallback(ArgumentForParameter(call, model, "configure"), model, app.Global, app, true);
 
             if (IsConditional(call) || IsDeferred(call))
                 app.Global.Unknown = true;
@@ -210,7 +213,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
             if (IsConditional(call) || IsDeferred(call))
                 app.CatalogUnknown = true;
 
-            var lambda = Unwrap(LastArgument(call)) as LambdaExpressionSyntax;
+            var lambda = Unwrap(ArgumentForParameter(call, model, "configure")) as LambdaExpressionSyntax;
             var parameter = LambdaParameter(lambda, model);
             if (lambda is null || parameter is null)
             {
@@ -231,9 +234,9 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                 }
 
                 if (method.Name == "Add" && method.TypeArguments.Length == 1
-                    && invocation.ArgumentList.Arguments.Count >= 2
+                    && ArgumentForParameter(invocation, model, "status") is { } statusArgument
                     && model.GetConstantValue(
-                        invocation.ArgumentList.Arguments[0].Expression,
+                        statusArgument,
                         _cancellation) is { HasValue: true, Value: int status }
                     && status >= 400 && status <= 599)
                 {
@@ -292,7 +295,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
             if (HasUnknownConvention(receiver, model))
                 scope.Unknown = true;
 
-            ParseCallback(LastArgument(call), model, scope, null, false);
+            ParseCallback(ArgumentForParameter(call, model, "configure"), model, scope, null, false);
 
             if (IsConditional(call) || IsDeferred(call))
                 scope.Unknown = true;
@@ -335,7 +338,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                     }
                     if (!app.Controllers.TryGetValue(controller, out var local))
                         app.Controllers.Add(controller, local = new Scope());
-                    ParseCallback(LastArgument(call), model, local, app, false);
+                    ParseCallback(ArgumentForParameter(call, model, "configure"), model, local, app, false);
                     continue;
                 }
 
@@ -347,7 +350,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                     var selection = new Selection(method.TypeArguments[0], range);
                     if (!Within(selection, bounds))
                         scope.Unknown = true;
-                    ParseCallback(LastArgument(call), model, scope, app, false, selection);
+                    ParseCallback(ArgumentForParameter(call, model, "configure"), model, scope, app, false, selection);
                     continue;
                 }
 
@@ -440,7 +443,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
 
             foreach (var identifier in statement.DescendantNodes().OfType<IdentifierNameSyntax>())
             {
-                if (!SameSymbol(model.GetSymbolInfo(identifier).Symbol, parameter))
+                if (!SameSymbol(model.GetSymbolInfo(identifier, _cancellation).Symbol, parameter))
                     continue;
 
                 if (!controllerCalls.Any(call => call.Span.Contains(identifier.Span)))
@@ -471,17 +474,20 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
             }
 
             var scopes = RouteScopes(map, model);
-            var handler = Unwrap(LastArgument(map));
+            var handler = Unwrap(ArgumentForParameter(map, model, "handler") ?? ArgumentForParameter(map, model, "requestDelegate"));
             SyntaxNode? body = handler as AnonymousFunctionExpressionSyntax;
             SemanticModel bodyModel = model;
             IMethodSymbol? bodyMethod = null;
-            if (body is null && handler is not null && HandlerMethod(handler, model) is IMethodSymbol method)
+            if (body is null && handler is not null && HandlerMethod(handler, model) is IMethodSymbol method
+                && SameSymbol(method.ContainingAssembly, _compilation.Assembly))
             {
                 bodyMethod = method;
                 var implementation = method.PartialImplementationPart ?? method;
                 body = implementation.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(_cancellation);
-                if (body is not null)
+                if (body is not null && _compilation.ContainsSyntaxTree(body.SyntaxTree))
                     bodyModel = _compilation.GetSemanticModel(body.SyntaxTree);
+                else
+                    body = null;
             }
 
             if (body is null)
@@ -501,12 +507,20 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
 
         private bool ContainsConverter(IMethodSymbol? method, HashSet<IMethodSymbol> visited, int depth)
         {
-            if (method is null || depth > 4 || !visited.Add(method))
+            // CompilationReference can expose foreign source syntax. It is not
+            // available to semantic models belonging to this compilation.
+            if (method is null || depth > 4
+                || !SameSymbol(method.ContainingAssembly, _compilation.Assembly)
+                || !visited.Add(method))
                 return false;
 
             foreach (var reference in method.DeclaringSyntaxReferences)
             {
                 var body = reference.GetSyntax(_cancellation);
+
+                if (!_compilation.ContainsSyntaxTree(body.SyntaxTree))
+                    continue;
+
                 var model = _compilation.GetSemanticModel(body.SyntaxTree);
                 foreach (var call in body.DescendantNodes().OfType<InvocationExpressionSyntax>())
                     if (SameNode(FunctionOwner(call), body)
@@ -546,18 +560,18 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
+            var policy = new EndpointPolicy([.. scopes.Select(scope => scope.Rules.ToImmutableArray())]);
+
             foreach (var error in summary.ErrorCases)
             {
                 if (!error.IsExact)
                     continue;
 
-                var rule = FindRule(error.Type, scopes);
-                if (rule is null || rule.Behavior == VisibilityBehavior.Generic)
+                var exposure = _policyResolver.Resolve(error.Type, policy, _cancellation);
+                if (exposure.Behavior == VisibilityBehavior.Generic)
                     continue;
 
-                var mapped = rule.Behavior == VisibilityBehavior.EachType
-                    ? app.Mappings.Any(mapping => SameType(mapping, error.Type))
-                    : HasAncestorMapping(error.Type, rule.Selection, scopes, app);
+                var mapped = exposure.Candidates.Any(candidate => app.Mappings.Any(mapping => SameType(mapping, candidate)));
                 if (!mapped && _reported.Add((call.SyntaxTree, call.SpanStart, "missing:" + error.Type.ToDisplayString())))
                     context.ReportDiagnostic(Diagnostic.Create(MissingMapping, call.GetLocation(), error.Type.ToDisplayString()));
             }
@@ -589,48 +603,24 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
             return results.FirstOrDefault(result => SameNode(result.Expression, source));
         }
 
-        private static ExpressionSyntax? ConverterSource(InvocationExpressionSyntax call, SemanticModel model) =>
+        private ExpressionSyntax? ConverterSource(InvocationExpressionSyntax call, SemanticModel model) =>
             InvocationReceiver(call, model);
-
-        private bool HasAncestorMapping(ITypeSymbol error, Selection selected, List<Scope> scopes, Application app)
-        {
-            for (var ancestor = (error as INamedTypeSymbol)?.BaseType; ancestor is not null; ancestor = ancestor.BaseType)
-            {
-                var rule = FindRule(ancestor, scopes);
-                if (rule?.Behavior == VisibilityBehavior.Generic)
-                    return false;
-
-                if (Includes(selected, ancestor))
-                    continue;
-
-                if (rule?.Behavior == VisibilityBehavior.EachType && app.Mappings.Any(mapping => SameType(mapping, ancestor)))
-                    return true;
-            }
-            return false;
-        }
-
-        private Rule? FindRule(ITypeSymbol error, List<Scope> scopes)
-        {
-            foreach (var scope in scopes)
-                for (var ancestor = error as INamedTypeSymbol; ancestor is not null; ancestor = ancestor.BaseType)
-                {
-                    var rule = scope.Rules.Where(rule => SameType(rule.Selection.Root, ancestor) && Includes(rule.Selection, error))
-                        .OrderBy(rule => rule.Selection.Range).FirstOrDefault();
-                    if (rule is not null)
-                        return rule;
-                }
-            return null;
-        }
 
         private List<Scope> RouteScopes(InvocationExpressionSyntax map, SemanticModel model)
         {
             var scopes = new List<Scope>();
             ExpressionSyntax? current = map;
-            var visited = new HashSet<RouteKey>();
+            var visited = new HashSet<(SyntaxTree Tree, TextSpan Span)>();
             while (current is not null)
             {
+                _cancellation.ThrowIfCancellationRequested();
+                if (!visited.Add((current.SyntaxTree, current.Span)))
+                {
+                    scopes.Add(new Scope { Unknown = true });
+                    break;
+                }
                 var owner = RouteOwner(current, model);
-                if (owner is not null && visited.Add(owner) && _routeScopes.TryGetValue(owner, out var scope))
+                if (owner is not null && _routeScopes.TryGetValue(owner, out var scope) && !scopes.Contains(scope))
                     scopes.Add(scope);
                 current = Unwrap(current);
                 if (current is InvocationExpressionSyntax invocation)
@@ -686,14 +676,14 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                 && HasUnknownConvention(initializer, _compilation.GetSemanticModel(initializer.SyntaxTree), depth + 1);
         }
 
-        private static bool IsUnknownBuilderConvention(InvocationExpressionSyntax invocation, SemanticModel model)
+        private bool IsUnknownBuilderConvention(InvocationExpressionSyntax invocation, SemanticModel model)
         {
             var method = GetInvokedMethod(invocation, model);
             if (method is null || IsMap(method) || IsControllerMap(method) || method.Name == "MapGroup"
                 || IsBuilderConvention(method) || IsLibrary(method, "ErrorPolicyEndpointExtensions", "WithErrorVisibility"))
                 return false;
 
-            return Receiver(invocation) is { } receiver && model.GetTypeInfo(receiver).Type is INamedTypeSymbol builder
+            return InvocationReceiver(invocation, model) is { } receiver && model.GetTypeInfo(receiver, _cancellation).Type is INamedTypeSymbol builder
                 && (builder.ToDisplayString() == "Microsoft.AspNetCore.Builder.IEndpointConventionBuilder"
                     || builder.AllInterfaces.Any(contract => contract.ToDisplayString() == "Microsoft.AspNetCore.Builder.IEndpointConventionBuilder"));
         }
@@ -881,15 +871,37 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                 return false;
 
             SyntaxNode expression = call;
-            while (expression.Parent is ParenthesizedExpressionSyntax or ConditionalExpressionSyntax or AwaitExpressionSyntax
-                || (expression.Parent is BinaryExpressionSyntax binary
-                    && binary.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.CoalesceExpression)))
-                expression = expression.Parent;
 
-            return expression.Parent is ArrowExpressionClauseSyntax or AnonymousFunctionExpressionSyntax or ReturnStatementSyntax;
+            while (true)
+            {
+                switch (expression.Parent)
+                {
+                    case ParenthesizedExpressionSyntax parentheses:
+                        expression = parentheses;
+                        break;
+                    case AwaitExpressionSyntax awaited:
+                        expression = awaited;
+                        break;
+                    case ConditionalExpressionSyntax conditional when
+                        SameNode(expression, conditional.WhenTrue) || SameNode(expression, conditional.WhenFalse):
+                        expression = conditional;
+                        break;
+                    case BinaryExpressionSyntax binary when
+                        binary.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.CoalesceExpression):
+                        expression = binary;
+                        break;
+                    case SwitchExpressionArmSyntax arm when SameNode(expression, arm.Expression)
+                        && arm.Parent is SwitchExpressionSyntax selection:
+                        expression = selection;
+                        break;
+                    default:
+                        return expression.Parent is ArrowExpressionClauseSyntax
+                            or AnonymousFunctionExpressionSyntax or ReturnStatementSyntax;
+                }
+            }
         }
 
-        private static bool ScopeReceiver(ExpressionSyntax? expression, ISymbol parameter, bool policy, SemanticModel model)
+        private bool ScopeReceiver(ExpressionSyntax? expression, ISymbol parameter, bool policy, SemanticModel model)
         {
             expression = Unwrap(expression);
             if (!policy)
@@ -897,7 +909,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
 
             return expression is MemberAccessExpressionSyntax member && member.Name.Identifier.ValueText == "Global"
                 && SameSymbol(GetReferencedSymbol(member.Expression, model), parameter)
-                && model.GetSymbolInfo(member).Symbol is IPropertySymbol property
+                && model.GetSymbolInfo(member, _cancellation).Symbol is IPropertySymbol property
                 && IsType(property.ContainingType, "FlowOnRails.AspNetCore.Visibility.PolicyBuilder");
         }
 
@@ -921,20 +933,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
                 && SameType(bounds.Root, selection.Root);
         }
 
-        private bool Includes(Selection selection, ITypeSymbol type)
-        {
-            if (SameType(selection.Root, type))
-                return selection.Range != SelectionRange.Descendants;
-
-            if (selection.Range == SelectionRange.Exact)
-                return false;
-
-            for (var parent = (type as INamedTypeSymbol)?.BaseType; parent is not null; parent = parent.BaseType)
-                if (SameType(parent, selection.Root))
-                    return true;
-
-            return false;
-        }
+        private bool Includes(Selection selection, ITypeSymbol type) => _policyResolver.Includes(selection, type);
 
         private static bool IsControllerAction(IMethodSymbol method)
         {
@@ -982,6 +981,12 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
             if (method is null
                 || !method.ContainingAssembly.Name.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal))
                 return false;
+
+            if (method.Name == "RequireCors"
+                && IsType(method.ContainingType, "Microsoft.AspNetCore.Builder.CorsEndpointConventionBuilderExtensions")
+                || method.Name == "RequireRateLimiting"
+                && IsType(method.ContainingType, "Microsoft.AspNetCore.Builder.RateLimiterEndpointConventionBuilderExtensions"))
+                return true;
 
             return method.Name is
                 "WithName" or "WithTags" or "RequireAuthorization" or "AllowAnonymous"
@@ -1047,74 +1052,6 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
         private static bool SameSymbol(ISymbol? first, ISymbol? second) =>
             SymbolEqualityComparer.Default.Equals(first, second);
 
-        private static IMethodSymbol? GetInvokedMethod(InvocationExpressionSyntax call, SemanticModel model) =>
-            model.GetSymbolInfo(call).Symbol as IMethodSymbol;
-
-        private static IMethodSymbol? HandlerMethod(ExpressionSyntax handler, SemanticModel model)
-        {
-            if (model.GetSymbolInfo(handler).Symbol is IMethodSymbol method)
-                return method;
-
-            var operation = model.GetOperation(handler);
-            if (operation is IDelegateCreationOperation creation)
-                operation = creation.Target;
-            if (operation is IMethodReferenceOperation reference)
-                return reference.Method;
-
-            var candidates = model.GetSymbolInfo(handler).CandidateSymbols.OfType<IMethodSymbol>().ToArray();
-            return candidates.Length == 1 ? candidates[0] : null;
-        }
-
-        private static ISymbol? GetReferencedSymbol(ExpressionSyntax? expression, SemanticModel model) =>
-            expression is null ? null : model.GetSymbolInfo(expression).Symbol;
-
-        private static ExpressionSyntax? InvocationReceiver(InvocationExpressionSyntax call, SemanticModel model)
-        {
-            if (model.GetOperation(call) is not IInvocationOperation operation)
-                return null;
-
-            // Static extension calls bind the receiver as the first parameter.
-            var receiver = operation.Instance
-                ?? operation.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == 0)?.Value;
-            return receiver?.Syntax as ExpressionSyntax;
-        }
-
-        private static ExpressionSyntax? Receiver(InvocationExpressionSyntax call) =>
-            call.Expression is MemberAccessExpressionSyntax member ? member.Expression : null;
-
-        private static ExpressionSyntax? LastArgument(InvocationExpressionSyntax call) =>
-            call.ArgumentList.Arguments.LastOrDefault()?.Expression;
-
-        private static ExpressionSyntax? Unwrap(ExpressionSyntax? expression)
-        {
-            while (expression is ParenthesizedExpressionSyntax parentheses)
-                expression = parentheses.Expression;
-
-            return expression;
-        }
-
-        private static ISymbol? LambdaParameter(LambdaExpressionSyntax? lambda, SemanticModel model) => lambda switch
-        {
-            SimpleLambdaExpressionSyntax simple => model.GetDeclaredSymbol(simple.Parameter),
-            ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 1 } parenthesized =>
-                model.GetDeclaredSymbol(parenthesized.ParameterList.Parameters[0]),
-            _ => null
-        };
-
-        private static IEnumerable<SyntaxNode> Statements(LambdaExpressionSyntax lambda)
-        {
-            if (lambda.Body is not BlockSyntax block)
-            {
-                yield return lambda.Body;
-                yield break;
-            }
-
-            foreach (var statement in block.Statements)
-                yield return statement is ExpressionStatementSyntax expression
-                    ? expression.Expression
-                    : statement;
-        }
-
         private void Report(SyntaxNode node, string reason)
         {
             var key = (node.SyntaxTree, node.SpanStart, reason);
@@ -1139,24 +1076,7 @@ public sealed class EndpointMappingAnalyzer : DiagnosticAnalyzer
             internal bool Unknown;
         }
 
-        private enum SelectionRange
-        {
-            Exact,
-            Descendants,
-            Tree
-        }
-
-        private enum VisibilityBehavior
-        {
-            Generic,
-            EachType,
-            NearestAncestor
-        }
-
         private sealed record RouteKey(SyntaxTree Tree, int Position);
 
-        private sealed record Selection(ITypeSymbol Root, SelectionRange Range);
-
-        private sealed record Rule(Selection Selection, VisibilityBehavior Behavior);
     }
 }

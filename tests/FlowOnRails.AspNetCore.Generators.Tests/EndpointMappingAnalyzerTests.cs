@@ -635,13 +635,89 @@ public class EndpointMappingAnalyzerTests
         Assert.Contains("ErrorFor<int>", diagnostic.GetMessage());
     }
 
-    internal static async Task<ImmutableArray<Diagnostic>> Analyze(string program, string extra = "")
+    [Theory]
+    [InlineData(false, "External.Read")]
+    [InlineData(true, "External.Read")]
+    [InlineData(false, "() => External.Read()")]
+    [InlineData(true, "() => External.Read()")]
+    public async Task ExternalHttpBodies_DoNotAbortIndependentEndpointChecks(bool compilationReference, string handler)
+    {
+        var reference = ExternalHttpHandlers(compilationReference);
+        var diagnostics = await Analyze($$"""
+            var builder = WebApplication.CreateBuilder();
+            builder.Services.AddFlowOnRailsVisibility(p => p.Global.For<Child>().TranslateEachType());
+            var app = builder.Build();
+            app.MapGet("/external", {{handler}});
+            app.MapGet("/local", () => Handlers.Read().ToHttpResult(() => Results.Ok()));
+            """, "", reference);
+
+        Assert.Single(diagnostics, diagnostic => diagnostic.Id == "FORHTTP009");
+
+        if (handler == "External.Read")
+            Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "FORHTTP010"
+                && diagnostic.GetMessage().Contains("handler body is unavailable", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExternalControllerHelper_DoesNotAbortIndependentActionChecks(bool compilationReference)
+    {
+        var diagnostics = await Analyze("""
+            var builder = WebApplication.CreateBuilder();
+            builder.Services.AddControllers();
+            builder.Services.AddFlowOnRailsVisibility(p => p.Global.For<Child>().TranslateEachType());
+            var app = builder.Build();
+            app.MapControllers();
+            """, """
+            public class UsersController : ControllerBase {
+                public IActionResult ExternalAction() => External.ReadMvc();
+                public IActionResult LocalAction() => Handlers.Read().ToActionResult(() => Ok());
+            }
+            """, ExternalHttpHandlers(compilationReference));
+
+        Assert.Single(diagnostics, diagnostic => diagnostic.Id == "FORHTTP009");
+    }
+
+    private static MetadataReference ExternalHttpHandlers(bool compilationReference)
+    {
+        var paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Concat(new[] { typeof(Error).Assembly.Location, typeof(ProblemBuilder<>).Assembly.Location })
+            .Distinct(StringComparer.Ordinal);
+        var tree = CSharpSyntaxTree.ParseText("""
+            using FlowOnRails;
+            using FlowOnRails.AspNetCore.Translation;
+            using Microsoft.AspNetCore.Http;
+            using Microsoft.AspNetCore.Mvc;
+            public static class External {
+                public static IResult Read() => Rail.Ok().ToHttpResult(() => Results.Ok());
+                public static IActionResult ReadMvc() => Rail.Ok().ToActionResult(() => new OkResult());
+            }
+            """, new CSharpParseOptions(LanguageVersion.Preview), "External.cs");
+        var producer = CSharpCompilation.Create("ExternalHandlers", [tree],
+            paths.Select(path => MetadataReference.CreateFromFile(path)),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Assert.DoesNotContain(producer.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+        if (compilationReference)
+            return producer.ToMetadataReference();
+
+        using var stream = new MemoryStream();
+        var emission = producer.Emit(stream);
+        Assert.True(emission.Success, string.Join(Environment.NewLine, emission.Diagnostics));
+
+        return MetadataReference.CreateFromImage(stream.ToArray());
+    }
+
+    internal static async Task<ImmutableArray<Diagnostic>> Analyze(
+        string program, string extra = "", params MetadataReference[] additionalReferences)
     {
         var paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Concat(new[] { typeof(Error).Assembly.Location, typeof(ProblemBuilder<>).Assembly.Location }).Distinct(StringComparer.Ordinal);
         var options = new CSharpParseOptions(LanguageVersion.Preview);
         var trees = new[] { CSharpSyntaxTree.ParseText(Imports + program + Domain + extra, options, "Consumer.cs") };
-        var compilation = CSharpCompilation.Create("Consumer", trees, paths.Select(path => MetadataReference.CreateFromFile(path)),
+        var compilation = CSharpCompilation.Create("Consumer", trees,
+            paths.Select(path => MetadataReference.CreateFromFile(path)).Concat(additionalReferences),
             new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ProblemGenerator().AsSourceGenerator()).WithUpdatedParseOptions(options);
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generatorDiagnostics);

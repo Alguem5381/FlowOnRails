@@ -17,19 +17,19 @@ namespace FlowOnRails.AspNetCore.Generators;
 public sealed class ProblemGenerator : IIncrementalGenerator
 {
     private const string Prefix = "FlowOnRails.AspNetCore.Translation.";
-    private static readonly DiagnosticDescriptor InvalidMethod = Rule("001", "Invalid configuration method",
+    private static readonly DiagnosticDescriptor InvalidMethod = Rule("FORHTTP001", "Invalid configuration method",
         "'{0}' must be a synchronous, non-generic static void method with a body and exactly one by-value {1} parameter");
-    private static readonly DiagnosticDescriptor InvalidClass = Rule("002", "Invalid configuration class",
+    private static readonly DiagnosticDescriptor InvalidClass = Rule("FORHTTP002", "Invalid configuration class",
         "'{0}' must be a top-level, non-generic static partial class (not file-local)");
-    private static readonly DiagnosticDescriptor InvalidMarkers = Rule("003", "Invalid projection attributes", "{0}");
-    private static readonly DiagnosticDescriptor InvalidStatus = Rule("004", "Invalid error status",
+    private static readonly DiagnosticDescriptor InvalidMarkers = Rule("FORHTTP003", "Invalid projection attributes", "{0}");
+    private static readonly DiagnosticDescriptor InvalidStatus = Rule("FORHTTP004", "Invalid error status",
         "Status '{0}' must be from 400 through 599");
-    private static readonly DiagnosticDescriptor Duplicate = Rule("005", "Duplicate configuration", "{0}");
-    private static readonly DiagnosticDescriptor InvalidScope = Rule("006", "Error assembly not selected", "{0}");
-    private static readonly DiagnosticDescriptor Reserved = Rule("007", "Reserved property omitted",
+    private static readonly DiagnosticDescriptor Duplicate = Rule("FORHTTP005", "Duplicate configuration", "{0}");
+    private static readonly DiagnosticDescriptor InvalidScope = Rule("FORHTTP006", "Error assembly not selected", "{0}");
+    private static readonly DiagnosticDescriptor Reserved = Rule("FORHTTP007", "Reserved property omitted",
         "Automatic property '{0}' conflicts with a ProblemDetails member and is omitted; use [UseDataField] or manual extensions",
         DiagnosticSeverity.Warning, "Projection");
-    private static readonly DiagnosticDescriptor Unsupported = Rule("008", "Unsupported automatic property",
+    private static readonly DiagnosticDescriptor Unsupported = Rule("FORHTTP008", "Unsupported automatic property",
         "Property '{0}' cannot be copied into object-valued extensions; use manual extensions", category: "Projection");
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -40,18 +40,20 @@ public sealed class ProblemGenerator : IIncrementalGenerator
                     Prefix + marker + "Attribute",
                     static (node, _) => node is not MethodDeclarationSyntax,
                     static (syntax, _) => syntax.TargetSymbol is IMethodSymbol method && method.MethodKind != MethodKind.Ordinary
-                        ? Diagnostic.Create(InvalidMethod, syntax.TargetNode.GetLocation(), method.Name, "configuration builder")
+                        ? GenerationDiagnostic.Create(syntax.SemanticModel.Compilation, InvalidMethod, syntax.TargetNode.GetLocation(), method.Name, "configuration builder")
                         : null)
                 .Where(static diagnostic => diagnostic is not null);
 
-            context.RegisterSourceOutput(invalidTargets, static (output, diagnostic) => output.ReportDiagnostic(diagnostic!));
+            context.RegisterSourceOutput(invalidTargets.Combine(context.CompilationProvider), static (output, input) =>
+                output.ReportDiagnostic(input.Left!.ToDiagnostic(input.Right)));
         }
 
         var invalidContainers = context.SyntaxProvider.ForAttributeWithMetadataName(
                 Prefix + "ErrorAssemblyAttribute",
                 static (node, _) => node is not TypeDeclarationSyntax,
-                static (syntax, _) => Diagnostic.Create(InvalidClass, syntax.TargetNode.GetLocation(), syntax.TargetSymbol.Name));
-        context.RegisterSourceOutput(invalidContainers, static (output, diagnostic) => output.ReportDiagnostic(diagnostic));
+                static (syntax, _) => GenerationDiagnostic.Create(syntax.SemanticModel.Compilation, InvalidClass, syntax.TargetNode.GetLocation(), syntax.TargetSymbol.Name));
+        context.RegisterSourceOutput(invalidContainers.Combine(context.CompilationProvider), static (output, input) =>
+            output.ReportDiagnostic(input.Left.ToDiagnostic(input.Right)));
 
         // Bound discovery to attributed configuration classes, not a whole-compilation provider.
         var profiles = context.SyntaxProvider.CreateSyntaxProvider(
@@ -60,10 +62,12 @@ public sealed class ProblemGenerator : IIncrementalGenerator
             .Where(static profile => profile is not null)
             .Select(static (profile, _) => profile!);
 
-        context.RegisterSourceOutput(profiles, static (output, profile) =>
+        var diagnostics = profiles.Select(static (profile, _) => profile.Diagnostics)
+            .WithTrackingName("CatalogDiagnostics");
+        context.RegisterSourceOutput(diagnostics.Combine(context.CompilationProvider), static (output, input) =>
         {
-            foreach (var diagnostic in profile.Diagnostics)
-                output.ReportDiagnostic(diagnostic);
+            foreach (var diagnostic in input.Left.Items)
+                output.ReportDiagnostic(diagnostic.ToDiagnostic(input.Right));
         });
 
         // Equatable source strings stop unchanged output from propagating through the graph.
@@ -110,7 +114,8 @@ public sealed class ProblemGenerator : IIncrementalGenerator
         if (first.SyntaxTree != declaration.SyntaxTree || first.SpanStart != declaration.SpanStart)
             return null;
 
-        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
+        var compilation = syntax.SemanticModel.Compilation;
+        var diagnostics = ImmutableArray.CreateBuilder<GenerationDiagnostic>();
         var location = declaration.Identifier.GetLocation();
         var declarations = type.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax(cancellation));
 
@@ -118,12 +123,11 @@ public sealed class ProblemGenerator : IIncrementalGenerator
             !type.IsStatic || type.IsGenericType || type.ContainingType is not null || type.IsFileLocal ||
             declarations.OfType<ClassDeclarationSyntax>().Any(part => !part.Modifiers.Any(SyntaxKind.PartialKeyword)))
         {
-            diagnostics.Add(Diagnostic.Create(InvalidClass, location, type.Name));
+            diagnostics.Add(GenerationDiagnostic.Create(compilation, InvalidClass, location, type.Name));
 
-            return new(null, diagnostics.ToImmutable());
+            return new(null, new GenerationDiagnostics(diagnostics.ToImmutable()));
         }
 
-        var compilation = syntax.SemanticModel.Compilation;
         var errorBase = compilation.GetTypeByMetadataName("FlowOnRails.Error");
 
         if (errorBase is null)
@@ -135,7 +139,7 @@ public sealed class ProblemGenerator : IIncrementalGenerator
         {
             if (marker.ConstructorArguments.Length != 1 || marker.ConstructorArguments[0].Value is not INamedTypeSymbol anchor)
             {
-                diagnostics.Add(Diagnostic.Create(InvalidScope, location, "ErrorAssembly requires a type identifying a referenced assembly."));
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, InvalidScope, location, "ErrorAssembly requires a type identifying a referenced assembly."));
                 continue;
             }
 
@@ -158,7 +162,7 @@ public sealed class ProblemGenerator : IIncrementalGenerator
             if ((http is null && generic is null) || (http is not null && generic is not null) ||
                 (data && !automatic) || (generic is not null && (automatic || data)))
             {
-                diagnostics.Add(Diagnostic.Create(InvalidMarkers, methodLocation,
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, InvalidMarkers, methodLocation,
                     "Use one of [HttpProblem] or [GenericProblem]; [UseDataField] requires [AutomaticExtensions] on an HTTP error map."));
                 continue;
             }
@@ -179,7 +183,7 @@ public sealed class ProblemGenerator : IIncrementalGenerator
 
             if (!signature)
             {
-                diagnostics.Add(Diagnostic.Create(InvalidMethod, methodLocation, method.Name, expected));
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, InvalidMethod, methodLocation, method.Name, expected));
                 continue;
             }
 
@@ -189,7 +193,11 @@ public sealed class ProblemGenerator : IIncrementalGenerator
 
             if (status < 400 || status > 599)
             {
-                diagnostics.Add(Diagnostic.Create(InvalidStatus, methodLocation, status));
+                var statusLocation = attribute.ApplicationSyntaxReference?.GetSyntax(cancellation)
+                    is AttributeSyntax { ArgumentList.Arguments.Count: > 0 } attributeSyntax
+                    ? attributeSyntax.ArgumentList.Arguments[0].Expression.GetLocation()
+                    : methodLocation;
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, InvalidStatus, statusLocation, status));
                 continue;
             }
 
@@ -198,7 +206,7 @@ public sealed class ProblemGenerator : IIncrementalGenerator
                 genericCount++;
 
                 if (genericCount > 1)
-                    diagnostics.Add(Diagnostic.Create(Duplicate, methodLocation, "Only one [GenericProblem] definition is allowed per catalog."));
+                    diagnostics.Add(GenerationDiagnostic.Create(compilation, Duplicate, methodLocation, "Only one [GenericProblem] definition is allowed per catalog."));
 
                 maps.Add(new(method.Name, null, status, false, false, ""));
                 continue;
@@ -208,13 +216,13 @@ public sealed class ProblemGenerator : IIncrementalGenerator
 
             if (error is null || IsOpen(error) || !DerivesFrom(error, errorBase) || !compilation.IsSymbolAccessibleWithin(error, type))
             {
-                diagnostics.Add(Diagnostic.Create(InvalidMethod, methodLocation, method.Name, "ProblemBuilder<closed accessible Error>"));
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, InvalidMethod, methodLocation, method.Name, "ProblemBuilder<closed accessible Error>"));
                 continue;
             }
 
             if (!assemblies.Contains(error.ContainingAssembly))
             {
-                diagnostics.Add(Diagnostic.Create(InvalidScope, methodLocation,
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, InvalidScope, methodLocation,
                     "Add [ErrorAssembly(typeof(" + error.Name + "))] to select the domain assembly for this catalog."));
                 continue;
             }
@@ -223,7 +231,7 @@ public sealed class ProblemGenerator : IIncrementalGenerator
 
             // Identity conversions ignore dynamic/object spelling and tuple element names.
             if (targets.Any(target => compilation.ClassifyCommonConversion(error, target).IsIdentity))
-                diagnostics.Add(Diagnostic.Create(Duplicate, methodLocation, "More than one mapping targets '" + errorName + "'."));
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, Duplicate, methodLocation, "More than one mapping targets '" + errorName + "'."));
             else
                 targets.Add(error);
 
@@ -234,9 +242,9 @@ public sealed class ProblemGenerator : IIncrementalGenerator
         }
 
         if (diagnostics.Any(item => item.Severity == DiagnosticSeverity.Error))
-            return new(null, diagnostics.ToImmutable());
+            return new(null, new GenerationDiagnostics(diagnostics.ToImmutable()));
 
-        return new(Emit(type, maps), diagnostics.ToImmutable());
+        return new(Emit(type, maps), new GenerationDiagnostics(diagnostics.ToImmutable()));
     }
 
     private static string Project(
@@ -244,7 +252,7 @@ public sealed class ProblemGenerator : IIncrementalGenerator
         INamedTypeSymbol profile,
         Compilation compilation,
         bool data,
-        ImmutableArray<Diagnostic>.Builder diagnostics,
+        ImmutableArray<GenerationDiagnostic>.Builder diagnostics,
         Location methodLocation,
         CancellationToken cancellation)
     {
@@ -269,15 +277,16 @@ public sealed class ProblemGenerator : IIncrementalGenerator
 
             if (!data && IsReserved(property.Name))
             {
-                var location = property.Locations.FirstOrDefault(item => item.IsInSource) ?? methodLocation;
-                diagnostics.Add(Diagnostic.Create(Reserved, location, property.Name));
+                var location = property.Locations.FirstOrDefault(item =>
+                    item.SourceTree is { } tree && compilation.ContainsSyntaxTree(tree)) ?? methodLocation;
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, Reserved, location, property.Name));
                 continue;
             }
 
             if (property.Type.IsRefLikeType || property.Type.TypeKind == TypeKind.Pointer ||
                 property.Type.TypeKind == TypeKind.FunctionPointer)
             {
-                diagnostics.Add(Diagnostic.Create(Unsupported, methodLocation, property.Name));
+                diagnostics.Add(GenerationDiagnostic.Create(compilation, Unsupported, methodLocation, property.Name));
                 continue;
             }
 
@@ -381,9 +390,9 @@ public sealed class ProblemGenerator : IIncrementalGenerator
         string message,
         DiagnosticSeverity severity = DiagnosticSeverity.Error,
         string category = "Configuration") =>
-        new("FORHTTP" + id, title, message, category, severity, isEnabledByDefault: true);
+        new(id, title, message, category, severity, isEnabledByDefault: true);
 
     private sealed record Map(string Method, string? Error, int Status, bool Automatic, bool Data, string Projection);
     private sealed record Sources(string Hint, string Entry, string Implementation);
-    private sealed record Profile(Sources? Sources, ImmutableArray<Diagnostic> Diagnostics);
+    private sealed record Profile(Sources? Sources, GenerationDiagnostics Diagnostics);
 }

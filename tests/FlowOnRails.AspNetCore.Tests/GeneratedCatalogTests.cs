@@ -4,8 +4,8 @@ using System.Text.Json;
 using FlowOnRails.AspNetCore.Translation;
 using FlowOnRails.TestDomain;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -18,7 +18,7 @@ public class GeneratedCatalogTests
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.WebHost.UseTestServer();
         builder.Services.AddFlowOnRailsVisibility(policy => policy.Global.ForTree<Error>().TranslateEachType());
         builder.Services.AddGeneratedProblems();
         await using var app = builder.Build();
@@ -36,7 +36,7 @@ public class GeneratedCatalogTests
         app.MapGet("/hiding", () => Rail.Fail(new HiddenCodeError()).ToHttpResult(() => Results.Ok()));
         app.MapGet("/collision", () => Rail.Fail(new ReservedError()).ToHttpResult(() => Results.Ok()));
         await app.StartAsync();
-        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var client = app.GetTestClient();
 
         var automatic = await ReadProblem(client, "/automatic");
         Assert.Equal(404, automatic.GetProperty("status").GetInt32());
