@@ -8,7 +8,9 @@
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
     <File Path="FlowOnRails.slnx" />
     <File Path="LICENSE" />
     <File Path="README.md" />
@@ -21,9 +23,26 @@
 
   <Folder Name="/Solution Items/Docs/">
     <File Path="docs/operation-semantics.md" />
-    <File Path="docs/revisao-0.2.0.md" />
+    <File Path="docs/async-operations.md" />
+    <File Path="docs/compatibility.md" />
+    <File Path="docs/error-flow.md" />
+    <File Path="docs/aspnetcore-endpoint-conventions.md" />
+    <File Path="docs/design/analysis-domain-and-summaries.md" />
+    <File Path="docs/design/analysis-integration.md" />
+    <File Path="docs/design/aspnetcore-mapping-analysis.md" />
+    <File Path="docs/design/aspnetcore-visibility.md" />
     <File Path="docs/publishing.md" />
+    <File Path="docs/releases/0.5.0.md" />
     <File Path="docs/design/semantic-success.md" />
+  </Folder>
+
+  <Folder Name="/Solution Items/Docs/History/">
+    <File Path="docs/revisao-0.2.0.md" />
+  </Folder>
+  <Folder Name="/Solution Items/API Baselines/">
+    <File Path="src/FlowOnRails/PublicAPI.txt" />
+    <File Path="src/FlowOnRails.Analysis/PublicAPI.txt" />
+    <File Path="src/FlowOnRails.AspNetCore/PublicAPI.txt" />
   </Folder>
 
   <Folder Name="/src/">

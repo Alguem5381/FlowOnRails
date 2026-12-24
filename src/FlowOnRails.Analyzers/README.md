@@ -7,7 +7,7 @@ method bodies in the current compilation and reports **Info** diagnostics:
 including interfaces with a default implementation. `FORFLOW003` is hidden and
 offers a code fix to add known error cases to a switch.
 
-FlowOnRails 0.3.0 includes the compiler analyzer, summary generator, shared
+FlowOnRails 0.5.0 includes the compiler analyzer, summary generator, shared
 engine and editor fixes in its base package. Set
 `<FlowOnRailsEnableFlowAnalysis>true</FlowOnRailsEnableFlowAnalysis>` in each
 project that should analyze or export summaries. Analysis is off by default.
@@ -30,7 +30,8 @@ The executable prints the actual result for each scenario with and without a
 fallback. Build output normally hides informational diagnostics; inspect them in
 the IDE or request a compiler SARIF error log.
 
-The sample explicitly references the analyzer and opts in:
+For local development from source, reference the runtime normally and supply the
+analysis engine and tooling to the analyzer loader, as in the study sample:
 
 ```xml
 <PropertyGroup>
@@ -38,13 +39,22 @@ The sample explicitly references the analyzer and opts in:
 </PropertyGroup>
 <ItemGroup>
   <CompilerVisibleProperty Include="FlowOnRailsEnableFlowAnalysis" />
+  <ProjectReference Include="../../src/FlowOnRails/FlowOnRails.csproj" />
+  <ProjectReference Include="../../src/FlowOnRails.Analysis/FlowOnRails.Analysis.csproj"
+                    OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   <ProjectReference Include="../../src/FlowOnRails.Analyzers/FlowOnRails.Analyzers.csproj"
+                    OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  <ProjectReference Include="../../src/FlowOnRails.CodeFixes/FlowOnRails.CodeFixes.csproj"
                     OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 </ItemGroup>
 ```
 
-A direct project reference requires the property above. The NuGet package supplies
-the property and CompilerVisibleProperty automatically unless explicitly disabled.
+A direct project reference requires the opt-in and `CompilerVisibleProperty` above;
+adjust the paths to your checkout. `FlowOnRails.Analysis` is a required dependency
+of the analyzer and summary generator. `FlowOnRails.CodeFixes` supplies editor
+actions and can be omitted when only compiler analysis and generation are needed.
+The NuGet package already includes these assemblies and exposes
+`CompilerVisibleProperty`; analysis remains off until explicitly enabled.
 The two diagnostics can be configured independently in an editorconfig file:
 
 ```ini
@@ -59,14 +69,18 @@ the consumer. Calls are also reported in methods returning other types, construc
 and accessors. Supported call results use the caller's CFG values and join repeated
 loop visits into one diagnostic. Nested concrete method frames do not publish
 duplicate diagnostics or specialize the callee's declaration to one caller.
+Optional parameter initializers are separate from the executable body: they do
+not replace its declaration or call summaries, and their default values do not
+specialize the method's parameter inputs. Calls in separate initializer blocks
+are reported independently, without joining their flow with the method body.
 Ordinary library `Ok` calls have no call Info. `Ok<TValue>` with an `Error`
 TValue has a specific Info explaining that the error is a successful payload; it
 does not contribute to the failure set. `Fail` calls retain their error summaries.
 Calls whose flow is unavailable, including unsupported regions, field/property
 initializers and unevaluated callback bodies, report an open contract with an explicit limitation.
 
-Messages use a namespace tree with compacted unbranched prefixes, one type per line,
-and separate paragraphs for uncertainty and analysis limits. The open base `Error`
+Messages use a namespace tree with compacted unbranched prefixes and explicit
+uncertainty and analysis limits. The open base `Error`
 family is represented by the open-result explanation rather than a redundant type
 entry; exclusions are retained separately. Generic arguments and nested type names
 keep their identities. Messages distinguish no identified returned errors from an
@@ -90,8 +104,8 @@ and never adds project references. Implementation-only and private types are omi
 metadata-only contracts cannot be edited. Generic attribute arguments cannot contain
 type parameters, so those candidates are omitted. Contracts remain open.
 
-On a **switch** keyword, **FORFLOW003** offers **Add cases for known errors (keep
-other cases)**. This is a hidden diagnostic, with no warning or claim of completeness.
+On a **switch** keyword, **FORFLOW003** offers **Add known error cases with bodies
+to implement (keep other cases)**. This is a hidden diagnostic, with no warning or claim of completeness.
 It works for statements and expressions, including top-level statements, using the
 error's possibilities at that point in supported flow. Existing unconditional type
 cases are preserved; a guarded case does not normally cover all values of its type.
@@ -102,10 +116,37 @@ All existing fallbacks remain, including for open interface contracts. Complex
 negated/composite existing patterns are deliberately left without an action.
 No compiler exhaustiveness warning is suppressed.
 
+Switches inside local functions and lambdas are queried in their own executable
+body, including when the enclosing method does not invoke them. Captured inputs
+remain unknown unless their values can be established within that body.
+Several switches in the same body share one interpretation while retaining each
+input's value at its own position. Nested functions use independent entries; the
+cache belongs to the current compilation and does not retain canceled results.
+
 Both actions are individual fixes, without Fix All, to avoid competing edits to a
 shared contract or changing several switches without reviewing their placeholders.
 They require the same opt-in as the analyzer. IDE discovery and action rendering
 are provided by the host; command-line builds emit diagnostics but cannot apply fixes.
+
+### Microsoft C# for VS Code
+
+With the Roslyn language server, inspect declaration and call names through hover
+and open Quick Fix on the method name or `switch` keyword for editor actions.
+The default `dotnet.diagnostics.reportInformationAsHint = true` can leave Problems
+empty while summaries and actions remain available. To list informational
+diagnostics in Problems, choose this visual setting:
+
+```json
+"dotnet.diagnostics.reportInformationAsHint": false
+```
+
+This changes the presentation of all C# informational diagnostics. It is optional;
+the presence of Problems entries is not the only way to confirm analysis is active.
+Restart the C# language server after changing the setting.
+
+HTTP mapping diagnostics require whole-solution background analysis in this host.
+See the [VS Code guide](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/error-flow.md#vs-code-com-a-extensão-microsoft-c)
+for the required `fullSolution` setting and the build check.
 
 ### ReSharper for VS Code
 
@@ -121,10 +162,9 @@ This adds an informational hint on the switch keyword, with the same optional fi
 it does not introduce a warning or assert that the error set is exhaustive.
 The analyzer's default remains hidden for hosts that support fixes on hidden rules.
 
-After replacing the experimental DLLs, reload the IDE window so its Roslyn worker
+After replacing local tooling DLLs, reload the IDE window so its Roslyn worker
 loads the new analyzer and code-fix assemblies. A running worker can retain older
-providers while the editor already shows newer diagnostics. During the lab test,
-the worker logged `Cached diagnostic not found` until the window was reloaded.
+providers while the editor already shows newer diagnostics.
 
 The ResultsWith action appears on the concrete implementation's method name, on
 its existing FORFLOW001 Info. There is no separate missing-attribute warning on
@@ -133,6 +173,10 @@ they disappear until another eligible error or missing switch case is introduced
 
 ## Current scope
 
+Recognized Rail operators are listed explicitly in the engine's internal
+`RailOperators` catalog. Ordinary object members and user extensions follow
+normal method analysis; an `Async` suffix alone does not select an operator model.
+
 - Direct failures, implicit error conversions, successful results, typed-to-untyped
   rail conversion, local assignments and copies, and overwritten/discarded errors.
   A rail used as a successful payload has its own independent state: an inner
@@ -140,7 +184,11 @@ they disappear until another eligible error or missing switch case is introduced
 - `if`, conditional expressions and switch paths represented by the CFG, plus a
   bounded fixed point for loops.
 - Type/declaration patterns, negation, `and`/`or` patterns, null tests and constants
-  already supplied by Roslyn. Property/relational patterns remain conservative.
+  already supplied by Roslyn. Whole-object designations retain the matched error
+  in supported composite and recursive patterns; property/positional designations
+  are not assigned the outer object's value. Property/relational tests remain conservative.
+  Interface patterns filter exact error types, including variant interfaces;
+  open families retain potential implementations in unknown descendants.
 - `TryUnwrap`, saved extraction booleans, `IsSuccess` and `IsFailure`.
 - `try`, `catch`, rethrows and `finally`, including nested regions, cleanup lowered
   from `using`, and `break`/`continue` edges that leave a protected region. Pending
@@ -149,6 +197,9 @@ they disappear until another eligible error or missing switch case is introduced
 - Models for synchronous `Map`, `Bind`, `Check`, `Ensure`, `MapError`, `Recover`,
   `RecoverWith`, `Tap`, `TapIf`, `TapError` and `Match`, with inline lambdas analyzed
   inside the same method. Callback failures are only considered on applicable paths.
+- Rail query expressions lowered to `Select` and `SelectMany`. A source failure
+  skips the binding callback, and a bound failure skips projection. Successful
+  payload precision retains the same limits as `Map` and `Bind`.
 - `Task.FromResult`, `ValueTask.FromResult`, ValueTask result constructors, `await`,
   `ConfigureAwait`, `AsTask`, and the library's instance-style async pipelines.
   Async lambdas use the same flow interpreter. Faults and cancellation do not
@@ -229,6 +280,9 @@ The generator sees its input compilation, so summaries depending on output from 
 generator may remain open. The analyzer uses source bodies available in the final
 compilation and never treats its own generated manifest as a replacement for those bodies.
 Disabling the Info diagnostic does not disable generation when the feature flag is enabled.
+When the feature flag is disabled, candidate syntax is collected without binding
+declaration symbols or generating summaries. Summary attributes use normal source
+output so hosts omitting implementation-only output still retain these contracts.
 
 ## Open interface contracts
 
@@ -331,11 +385,10 @@ C# 15 unions, closed error families, labeled jumps, collection arguments and
 extension indexers. The public API is also exercised with SDK 11's Roslyn 5.12.0.
 These scenarios preserve the existing analysis limits; the engine is not a
 complete interpreter for every valid C# program. See
-[compatibility and build selection](https://github.com/Alguem5381/FlowOnRails/blob/develop/docs/compatibility.md).
+[compatibility and build selection](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/compatibility.md).
 
 ## Integration and package guides
 
-See [the usage guide](https://github.com/Alguem5381/FlowOnRails/blob/develop/docs/error-flow.md),
-[the public API](https://github.com/Alguem5381/FlowOnRails/blob/develop/src/FlowOnRails.Analysis/README.md)
-and [satellite integration](https://github.com/Alguem5381/FlowOnRails/blob/develop/docs/design/analysis-integration.md).
-These preview packages have not been published by this preparation step.
+See [the usage guide](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/error-flow.md),
+[the public API](https://github.com/Alguem5381/FlowOnRails/blob/main/src/FlowOnRails.Analysis/README.md)
+and [satellite integration](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/design/analysis-integration.md).

@@ -1,5 +1,9 @@
 # Revisão da 0.2.0
 
+Nota histórica da versão 0.2.0. O contrato vigente está na
+[semântica das operações](operation-semantics.md); as instruções atuais estão no
+[README](../README.md) e no [guia de publicação](publishing.md).
+
 Atualizado em 02/11/2026. Este checklist descreve o desenvolvimento sem sucessos semânticos. A avaliação anterior completa está preservada no [snapshot do experimento](https://github.com/Alguem5381/FlowOnRails/tree/archive/semantic-success/docs).
 
 ## Decisão de escopo

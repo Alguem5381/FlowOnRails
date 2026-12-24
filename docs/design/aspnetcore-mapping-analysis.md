@@ -7,6 +7,10 @@ visibilidade e cobertura; a descoberta de seus escopos é diferente.
 ## Responsabilidades
 
 A configuração é lida estaticamente, sem executar callbacks da aplicação.
+Depois da leitura, os escopos são copiados para um modelo imutável e ordenado.
+`EndpointPolicyResolver` resolve comportamento e candidatos sem consultar sintaxe,
+alterar configurações ou emitir diagnósticos. A etapa de cobertura combina essa
+decisão com os mapas e o resultado de `AnalyzeExpressions`.
 O modelo da compilação associa registros de visibilidade e tradução aos
 endpoints cuja aplicação pode ser identificada. Regras do controller exato
 são compartilhadas pelas actions desse controller. Regras de um grupo são
@@ -46,11 +50,17 @@ aplicável ou escolher uma resposta genérica na política.
 
 A configuração aceita callbacks diretos. Condições de configuração, helpers e
 aliases não resolvidos não são executados nem presumidos.
+Handlers e callbacks são identificados pelos parâmetros vinculados à chamada,
+inclusive com argumentos nomeados fora de ordem. As convenções nativas
+`RequireCors` e `RequireRateLimiting` preservam a associação de escopo;
+`AddEndpointFilter` permanece desconhecido.
 
 O fluxo do handler pode usar variáveis locais, recuperação, chamadas com argumentos
 e Task/ValueTask, conforme o motor base. A consulta considera o valor no ponto de
-conversão para `ToHttpResult` ou `ToActionResult`, inclusive em retornos de ramos
-e expressões condicionais. Parâmetros e capturas começam desconhecidos. Conversões
+conversão para `ToHttpResult` ou `ToActionResult`, inclusive em retornos de ramos,
+alternativas condicionais e braços de resultado de expressões `switch`. Condições,
+expressões seletoras e guards não são resultados retornados.
+Parâmetros e capturas começam desconhecidos. Conversões
 inalcançáveis não exigem mapa. Conversões escondidas em helpers que retornam HTTP,
 ou armazenadas como resultados HTTP antes do retorno, ficam indisponíveis porque
 a API de fluxo não representa a proveniência de valores HTTP.
@@ -84,7 +94,8 @@ Essa propriedade continua necessária no projeto produtor para exportar resumos
 de handlers consumidos por outro assembly. Um consumidor não recupera os corpos
 ausentes de um DLL apenas por instalar o analisador HTTP.
 
-A distribuição do analisador ASP.NET requer a API de análise junto à ferramenta,
-como asset de analyzer. Roslyn e `FlowOnRails.Analysis` não são dependências de execução da
-aplicação. A versão distribuída deve coincidir com a distribuída pelas ferramentas
-da base.
+A distribuição NuGet do analisador ASP.NET usa o motor fornecido pelo pacote base
+transitivo. Somente a base instala `FlowOnRails.Analysis.dll` como asset de analyzer;
+o satélite instala sua própria ferramenta sem duplicar o motor. Roslyn e a API de
+análise não são dependências de execução da aplicação. Referências diretas a projetos
+precisam disponibilizar explicitamente essas ferramentas ao carregador.

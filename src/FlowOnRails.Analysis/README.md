@@ -12,7 +12,7 @@ The packaged API is tested with Roslyn 5.0.0 on .NET 10 and the SDK 11 compiler'
 Roslyn 5.12.0 on .NET 11, including C# 15 input. Satellite tools must supply a
 Roslyn host that understands their input language; targeting .NET 11 alone does
 not update the tool's parser. See
-[compatibility](https://github.com/Alguem5381/FlowOnRails/blob/develop/docs/compatibility.md).
+[compatibility](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/compatibility.md).
 
 ## Query a method
 
@@ -165,6 +165,12 @@ Each reason is assigned where the limitation is detected; no message parsing is
 used. `Limitations` remains a distinct string view for existing presentation code.
 Codes explain precision; `HasUnknownErrors` still governs unknown alternatives.
 
+Schemas 2 and 3 accept omitted parameter outputs for older summaries. The base
+summary and every guarded alternative must agree on the number of outputs,
+including alternatives excluded by the current arguments. Mixed omitted and
+populated output arrays are invalid metadata and produce an open contract with
+`MetadataInvalid`.
+
 `Origin` describes the root query only. A local body can incorporate external
 summaries and propagate their reasons while retaining `SourceBody`. Successful
 metadata reads have `AssemblyMetadata`; unresolved dispatch and unavailable/invalid
@@ -182,21 +188,30 @@ Internal implementation types are not supported API.
 
 ## Embedding in a satellite generator
 
-Reference this package with `PrivateAssets="all"` in the generator project. Bundle
-`FlowOnRails.Analysis.dll` beside the satellite generator DLL under
-`analyzers/dotnet/cs` in its application-facing package. Do not add the analysis API
-as an application runtime dependency or bundle Roslyn host assemblies.
+Reference this package with `PrivateAssets="all"` in the generator project.
+The official FlowOnRails base package supplies the compiler's Analysis engine
+under `analyzers/dotnet/cs`; official satellites use that transitive copy rather
+than embedding another version. Direct project references must make the engine
+available explicitly to the analyzer loader. Third-party tools sharing a compiler
+host must coordinate its Analysis version with the host; the standalone API does
+not isolate competing engines. Do not add it as an application runtime dependency
+or bundle Roslyn host assemblies.
 
 Generators cannot consume another generator's output from the same generator run.
 Call this API for local source; it reads already-compiled manifests for external
 assemblies. The producing projects need the analyzer/generator package installed
 to export those manifests.
 
-See the repository guides [Error-flow usage](https://github.com/Alguem5381/FlowOnRails/blob/develop/docs/error-flow.md)
-and [Satellite integration](https://github.com/Alguem5381/FlowOnRails/blob/develop/docs/design/analysis-integration.md).
+See the repository guides [Error-flow usage](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/error-flow.md)
+and [Satellite integration](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/design/analysis-integration.md).
 
-The API and metadata remain preview features. The independent audit and its
-corrections are recorded under the repository’s `docs/reviews` directory.
+The API and metadata remain preview features.
 An absence of unknown cases describes supported analysis, not a mathematical proof
 of exhaustive runtime behavior. Never use it to suppress compiler exhaustiveness
 warnings or remove general error handling.
+
+## Internal model
+
+The [abstract domain and binary summary reference](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/design/analysis-domain-and-summaries.md)
+describes Bottom, typed unknown values, joins, parameter projections and schemas
+1–3. These are implementation details, separate from the public query contract.

@@ -3,8 +3,7 @@
 `FlowOnRails.AspNetCore` consome esta API para verificar mapas de erros conhecidos
 por endpoint. O recorte e as limitações estão em
 [verificação de mapeamentos HTTP](aspnetcore-mapping-analysis.md).
-A auditoria e o acompanhamento das correções do motor estão em `docs/reviews`;
-não tratar os resultados como prova de exaustividade.
+A análise é aproximada; seus resultados não são prova de exaustividade.
 
 ## Fronteiras dos componentes
 
@@ -113,10 +112,19 @@ Essas decisões continuam pertencendo ao contrato e à política do satélite.
 ## Empacotamento das ferramentas HTTP
 
 No projeto do gerador, referenciar `FlowOnRails.Analysis` com `PrivateAssets="all"`.
-No NuGet do satélite, colocar a DLL da análise junto à DLL do gerador em
-`analyzers/dotnet/cs`. Não tornar `Microsoft.CodeAnalysis.*` ou a API de análise
-uma dependência de execução da aplicação. Usar a mesma versão da API embutida
-pelas ferramentas FlowOnRails para evitar duas versões no carregador de analyzers.
+No NuGet oficial do satélite, distribuir somente a DLL do gerador/analisador em
+`analyzers/dotnet/cs`. O pacote base, recebido pela dependência transitiva, é o
+único proprietário de `FlowOnRails.Analysis.dll` nesse carregador. Não tornar
+`Microsoft.CodeAnalysis.*` ou a API de análise uma dependência de execução da aplicação.
+Referências diretas a projetos não reproduzem a composição dos assets NuGet:
+nesse modo, disponibilizar explicitamente o motor ao carregador de analyzers.
+
+O satélite usa apenas a API pública; a base distribui juntos o motor e seus
+consumidores de APIs internas. Correções da base devem preservar a API pública
+usada por satélites existentes. Alterações incompatíveis exigem atualizar a faixa
+de dependência e validar uma nova combinação de pacotes. O verificador aceita
+`--base-package` para testar um binário de satélite inalterado com outra base.
+Veja a [política de distribuição](../publishing.md#política-do-motor-de-análise).
 
 O satélite não precisa distribuir as correções de editor do pacote de análise.
 Os projetos produtores precisam ativar `FlowOnRailsEnableFlowAnalysis` para exportar seus
@@ -139,9 +147,9 @@ Não persistir ou analisar esse formato fora da biblioteca de análise.
 
 1. Identificar o corpo do endpoint e as expressões Rail fornecidas às conversões HTTP.
 2. Consultar `AnalyzeExpressions` por corpo e combinar cada resultado com a visibilidade e os mapeamentos da rota.
-3. Manter tratamento genérico para erros desconhecidos e não inicialização.
+3. Manter tratamento genérico para erros de domínio desconhecidos. Tratar
+   `MayBeInvalid` separadamente: um Rail não inicializado é erro de programação,
+   e os adaptadores HTTP lançam `InvalidOperationException` ao extraí-lo, sem usar
+   o problema genérico.
 4. Testar implementações concretas, interfaces, Task/ValueTask e assemblies separados.
 5. Empacotar a dependência do gerador e testar um consumidor instalado por NuGet.
-
-A auditoria independente e as correções estão documentadas em `docs/reviews`.
-Esta etapa preserva a análise aproximada e o fallback de erros desconhecidos.

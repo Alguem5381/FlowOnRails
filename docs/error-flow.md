@@ -5,22 +5,20 @@ uma função como falha de Rail/RailFor. Ele acompanha tratamentos e transforma�
 propaga resultados entre métodos e exporta resumos para outros assemblies.
 Um Error usado como valor de sucesso continua sendo sucesso.
 
-O recurso está em prévia. A auditoria independente e suas correções estão
-registradas em `docs/reviews`. O conjunto é
-uma aproximação dos fluxos suportados, não uma garantia de exaustividade em execução.
+O recurso está em prévia. O conjunto é uma aproximação dos fluxos suportados, não uma garantia de exaustividade em execução.
 
 ## Qual pacote usar
 
 | Pacote | Uso |
 | --- | --- |
-| `FlowOnRails` 0.3.0 | Biblioteca base, atributos, diagnósticos, exportação e correções de editor |
-| `FlowOnRails.Analysis` 0.3.0 | API Roslyn para desenvolver geradores/analisadores |
+| `FlowOnRails` 0.5.0 | Biblioteca base, atributos, diagnósticos, exportação e correções de editor |
+| `FlowOnRails.Analysis` 0.5.0 | API Roslyn para desenvolver geradores/analisadores |
 
 ## Instalação em aplicações e bibliotecas produtoras
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="FlowOnRails" Version="0.3.0" />
+  <PackageReference Include="FlowOnRails" Version="0.5.0" />
 </ItemGroup>
 ```
 
@@ -40,6 +38,9 @@ e a exportação ficam desativadas por padrão. Para ativá-las:
 
 Sem o pacote, uma referência direta ao projeto do analisador continua exigindo a
 propriedade true e `CompilerVisibleProperty`; o pacote já fornece essa configuração.
+Disponibilize também `FlowOnRails.Analysis` como analyzer, além do projeto do
+analisador. Para ações de editor, inclua `FlowOnRails.CodeFixes` da mesma forma.
+Veja a [receita completa de referências locais](../src/FlowOnRails.Analyzers/README.md#try-the-study).
 A aplicação usa .NET 10. O host do analisador precisa de Roslyn 5.0 ou compatível;
 uma IDE antiga pode compilar a biblioteca e ainda não conseguir carregar a ferramenta.
 
@@ -71,6 +72,41 @@ recarregar a janela evita manter um provedor antigo em memória.
 Ocultar FORFLOW001 não desativa a exportação, mas retira a ação ResultsWith que
 está associada a esse Info. `Rail.Ok` comum não recebe Info na chamada; quando seu
 valor de sucesso é Error, há uma mensagem específica. `Rail.Fail` mantém o resumo.
+
+### VS Code com a extensão Microsoft C#
+
+Com o servidor Roslyn, procure o resumo no hover sobre o nome da declaração ou
+chamada. Abra Quick Fix no nome da implementação para ResultsWith e na palavra
+`switch` para os casos conhecidos. Com a configuração padrão
+`dotnet.diagnostics.reportInformationAsHint = true`, os resumos e as ações podem
+estar disponíveis mesmo quando Problems informa que não há problemas.
+
+Se preferir listar os diagnósticos informativos em Problems, escolha nas
+configurações do VS Code:
+
+```json
+"dotnet.diagnostics.reportInformationAsHint": false
+```
+
+Essa é uma escolha visual para **todas as informações C#**, não um requisito de
+ativação do FlowOnRails. Reinicie o servidor C# após mudar a configuração.
+
+Para receber a checagem de mapeamentos HTTP (`FORHTTP009`/`FORHTTP010`) durante a
+edição nesse host, é necessário analisar toda a solução:
+
+```json
+"dotnet.backgroundAnalysis.analyzerDiagnosticsScope": "fullSolution"
+```
+
+O escopo padrão `openFiles` não apresenta essa checagem de compilação inteira,
+mesmo com os arquivos do endpoint e do catálogo abertos. Reinicie o servidor C#
+após alterar o escopo. A opção amplia o trabalho de análise em segundo plano;
+seu custo depende da solução. A checagem HTTP local independe do opt-in dos
+diagnósticos FORFLOW.
+
+Para conferir o aviso pelo compilador, execute `dotnet build` no projeto HTTP.
+Um erro conhecido com tradução específica autorizada e sem mapa deve produzir
+`FORHTTP009`; adicionar o mapa deve remover o aviso na edição e no build.
 
 ## Interpretando os estados
 
@@ -114,7 +150,7 @@ Não existe um warning separado por atributo ausente na interface.
 
 ## Casos de switch
 
-Com o cursor na palavra `switch`, **Add cases for known errors (keep other cases)**
+Com o cursor na palavra `switch`, **Add known error cases with bodies to implement (keep other cases)**
 insere tipos conhecidos ainda não cobertos. Funciona em statement e expression,
 preserva os casos existentes e o fallback, e gera `NotImplementedException` como
 corpo a ser preenchido pelo usuário. Casos com condição não cobrem necessariamente
@@ -174,8 +210,3 @@ Os exemplos do repositório estão em `samples/FlowOnRails.Analysis.Sample`, inc
 Study, EditorActions, ExceptionStudy e CallStudy. Os testes usam compilações reais,
 assemblies de referência e documentos Roslyn. A verificação de pacotes usa
 consumidores fora do repositório, apenas com PackageReference.
-
-A auditoria com GPT-6 Astra, raciocínio alto e sem histórico está registrada em
-[relatório](reviews/2026-11-12-analysis-api-audit.md), junto ao
-[acompanhamento das correções](reviews/2026-11-12-analysis-api-fixes.md).
-A validação dessas correções não constitui uma nova auditoria independente.

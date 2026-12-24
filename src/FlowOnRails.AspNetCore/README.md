@@ -11,10 +11,12 @@ application's API layer and out of the domain.
 ## Install the package
 
 ```sh
-dotnet add package FlowOnRails.AspNetCore --version 0.1.0
+dotnet add package FlowOnRails.AspNetCore --version 0.3.0
 ```
 
 The package depends on `FlowOnRails` and includes the generator and HTTP mapping analyzer.
+The base dependency supplies the single Analysis engine used by the compiler;
+the HTTP package does not embed another version of that DLL.
 No separate tooling package or runtime dependency on Roslyn is required. Use the
 .NET 10 SDK (Roslyn 5 / C# 14) or a compatible newer compiler.
 
@@ -29,10 +31,17 @@ builder.Services.AddFlowOnRailsVisibility(policy =>
 builder.Services.AddApiProblems(); // Generated from the configuration class below.
 ```
 
-Register each policy/catalog once. Registration executes configuration methods and
+Register one visibility policy and one translation catalog per `IServiceCollection`.
+Combine all error mappings in that catalog; registering a second policy or catalog
+throws `InvalidOperationException`. Registration executes configuration methods and
 builds immutable snapshots. It does not execute the per-occurrence callbacks.
 The low-level `AddFlowOnRailsTranslation`/`TranslationBuilder` API is also available
 for explicit registration without generation; generated code uses that same API.
+
+`TranslationBuilder.Discover` records closed error types without installing a
+mapping or exposing a discovery registry. Those types still use the generic
+fallback until an applicable mapping is added. Repeating discovery preserves
+an existing map; it does not authorize an error's visibility.
 
 A missing required DI registration is a configuration error. An authorized error
 without a mapping uses the generic problem; these are separate situations.
@@ -159,7 +168,8 @@ Status is required for each exact mapping and must be 400–599. Without configu
 fields, `type` is `about:blank`, title is the HTTP reason phrase, and detail/instance
 are omitted. Set a problem type URI and title when defining an application-specific
 problem. `Detail` and `Instance` can use factories; their values are evaluated for
-the current occurrence. Each response gets a new ProblemDetails and extensions.
+the current occurrence. Fixed `Instance` strings are validated during configuration;
+factory results may be null and are not URI-validated. Each response gets a new ProblemDetails and extensions.
 
 `ErrorAssembly` can be repeated for multiple domain assemblies. Any accessible
 marker type identifies its assembly; it does not select a subtree. The current
@@ -280,11 +290,32 @@ an authorized ancestor for `UseNearestAncestorMapping`. Selecting
 `UseGenericProblem` is also valid when the generic response is intentional.
 Unconfigured errors use the generic response and do not need a specific map.
 
+In VS Code with the Microsoft C# extension and Roslyn language server, live HTTP
+coverage requires whole-solution background analysis:
+
+```json
+"dotnet.backgroundAnalysis.analyzerDiagnosticsScope": "fullSolution"
+```
+
+The default `openFiles` scope does not show this compilation-wide check, even
+when the endpoint and catalog files are open. Restart the C# language server after
+changing the scope. It expands background analysis work across the solution.
+Run `dotnet build` on the HTTP project to check compiler warnings: a specifically
+visible error without an authorized map produces `FORHTTP009`; adding its map
+removes that warning. The HTTP check does not require enabling FORFLOW diagnostics.
+See the [VS Code guide](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/error-flow.md#vs-code-com-a-extensão-microsoft-c)
+for summary hovers, editor actions and optional informational presentation.
+
 The analyzer reads direct visibility callbacks, including global and exact
 controller rules, bounded tree blocks, and endpoint/route-group overrides. It
 checks registered catalogs rather than assuming every declared map is installed.
 Direct manual translation registrations are also supported. A controller scope
 that cannot be determined does not block checks for other controllers.
+Handlers and configuration callbacks are identified through their bound parameter,
+so reordered named arguments retain the same meaning as positional arguments.
+Native ASP.NET Core `RequireCors` and `RequireRateLimiting` conventions preserve
+the resolved endpoint/route-group scope. Arbitrary conventions, including
+`AddEndpointFilter`, remain unknown because they may change endpoint behavior.
 The first version resolves generated catalogs in the current compilation;
 catalog registration from another assembly is treated as unknown. Multiple MVC
 route registrations are also treated as unknown because their endpoint scopes
@@ -299,9 +330,11 @@ conversion input is queried in its containing body; several inputs share one
 analysis. A recovered error does not require a map at a later conversion, and
 unreachable conversions do not require maps.
 
-Conversions must appear in an endpoint return, including branch and conditional
-returns. A conversion hidden in an HTTP-returning helper or stored as an HTTP
-result for later use is reported as unavailable. Unused nested functions are not
+Conversions must appear in an endpoint return, including branch returns,
+conditional result branches and switch-expression result arms. A conversion in
+a condition, switch governing expression or guard is not a returned result.
+A known conversion hidden in a local HTTP-returning helper or stored as
+an HTTP result for later use is reported as unavailable. Unused nested functions are not
 endpoint bodies. Parameters and captured values start unknown, and supported calls
 within a body retain the base engine's argument specialization.
 
@@ -316,9 +349,14 @@ remain unknown; an open family's root is not treated as a concrete returned erro
 Keep the generic fallback even when no warnings are reported. Uninitialized Rails
 remain programming errors rather than HTTP domain failures.
 
-Explicit queries do not require enabling the base analyzer. For handlers in a
-referenced assembly, enable `FlowOnRailsEnableFlowAnalysis` in the producer to
-export summaries. Without summaries, the consumer cannot recover the method body.
+Explicit queries do not require enabling the base analyzer. For Rail-returning
+methods called from a local endpoint, enable `FlowOnRailsEnableFlowAnalysis` in
+the referenced producer to export summaries. These summaries do not describe the
+conversion inside an external HTTP-returning handler. Such a method-group
+endpoint reports `FORHTTP010`; independent local endpoints remain analyzable.
+Source symbols exposed through `CompilationReference` do not make a referenced
+body local, and neither endpoint nor helper inspection opens its syntax trees
+in the consumer's compilation.
 
 Configure the HTTP diagnostics independently through normal analyzer settings:
 

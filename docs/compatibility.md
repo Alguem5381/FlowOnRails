@@ -1,6 +1,6 @@
 # .NET 10 and .NET 11 compatibility
 
-FlowOnRails 0.3.0 keeps its `net10.0` runtime asset. Applications targeting
+FlowOnRails 0.5.0 keeps its `net10.0` runtime asset. Applications targeting
 `net10.0` or `net11.0` can reference the same package. A separate `net11.0`
 asset is unnecessary until the library uses APIs specific to that runtime.
 The current ASP.NET Core integration follows the same policy.

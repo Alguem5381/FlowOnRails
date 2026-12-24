@@ -25,7 +25,7 @@ CI validates both runtimes, including C# 15 consumers and .NET 11 runtime async.
 See [compatibility and build selection](docs/compatibility.md) for the tested
 interactions and compiler-host requirements.
 
-FlowOnRails 0.3.0 includes informational error-flow hints, assembly summary
+FlowOnRails 0.5.0 includes informational error-flow hints, assembly summary
 generation and editor actions. Analysis is off by default. To enable it in a
 project that references FlowOnRails, add this to its project file:
 
@@ -88,6 +88,8 @@ The callbacks can return `Rail` or `RailFor<T>`. `Check` is also available on an
 `CheckAsync` is available on `Task<Rail>`, `Task<RailFor<T>>`, `ValueTask<Rail>` and `ValueTask<RailFor<T>>`. Callbacks may return a synchronous rail or an awaitable rail from the same asynchronous family as the source. Both rail shapes are accepted, and the source shape and value are preserved.
 
 ```csharp
+using FlowOnRails.Extensions.Tasks;
+
 var result = await GetUserAsync(id)
     .CheckAsync(user => ValidatePermissionsAsync(user))
     .CheckAsync(user => ValidateAccount(user));
@@ -133,6 +135,8 @@ Console.WriteLine($"Success: {user.Name}");
 FlowOnRails provides extensions like BindAsync, MapAsync and MapErrorAsync for asynchronous operations:
 
 ```csharp
+using FlowOnRails.Extensions.Tasks;
+
 var result = await GetUserAsync(id)
     .MapErrorAsync(e => new DomainError($"Failed to fetch user: {e}"))
     .BindAsync(user => ProcessUserAsync(user));
@@ -212,12 +216,20 @@ var completed = Rail.Fail(new NotFoundError("Missing operation"))
 
 Task and ValueTask extensions provide `RecoverAsync` for typed replacement values and `RecoverWithAsync` for fallback rails. Callbacks should return the same asynchronous family as the source.
 
-### Additional changes in 0.2.0
+`Match` and `MatchAsync` return the selected callback's plain value, which may be
+null. `MatchAsync` awaits its source and uses synchronous callbacks; an awaitable
+returned by a callback remains a nested value. The [async operation matrix](docs/async-operations.md)
+lists the supported callback and return families.
+
+### Construction, state and migration
+
+The [0.5.0 migration notes](docs/releases/0.5.0.md) describe the changes to
+default equality, nullable matching results and compiler-tool package ownership.
 
 - Construct results through `Rail.Ok(...)` and `Rail.Fail<T>(error)`. The old public `RailFor<T>.Ok` and `RailFor<T>.Fail` factories are no longer public.
 - `IRail` and its explicit `TryGetError` method have been removed. Use `IsFailure`, `TryUnwrap` or `Match` on the concrete rail type.
 - Calls to the previous `Recover` / `RecoverAsync` that return a rail should use `RecoverWith` / `RecoverWithAsync`.
-- Observing or operating on `default(Rail)` or `default(RailFor<T>)` throws `InvalidOperationException`. Construct a successful or failed result explicitly. `Bind`, `Check` and `RecoverWith` also reject an uninitialized rail returned by a callback.
+- Observing or composing `default(Rail)` or `default(RailFor<T>)` throws `InvalidOperationException`. Equality and hashing accept defaults: a default rail equals only another default of the same type. Construct a successful or failed result explicitly for operations. `Bind`, `Check` and `RecoverWith` also reject an uninitialized rail returned by a callback.
 - Factories reject null values and null errors. Callback exceptions and cancellation propagate rather than becoming domain errors.
 
 See [operation semantics](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/operation-semantics.md) for the current contract. Semantic success records are deferred; the rationale and archived implementation are described in the [design note](https://github.com/Alguem5381/FlowOnRails/blob/main/docs/design/semantic-success.md). Domain result variants belong in the application's value types.

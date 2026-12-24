@@ -1,6 +1,6 @@
 # FlowOnRails operation semantics
 
-This is the contract for the current 0.2.0 development line. Domain result variants belong to the application's value types. Semantic success records are deferred; see the [design note](design/semantic-success.md).
+This is the contract for the current development line. Domain result variants belong to the application's value types. Semantic success records are deferred; see the [design note](design/semantic-success.md).
 
 ## States and construction
 
@@ -15,7 +15,7 @@ A valid rail is either successful or failed:
 
 `Rail.Ok()`, `Rail.Ok(value)`, `Rail.Fail(error)` and `Rail.Fail<T>(error)` are the public factory facade. Task factories construct the same states inside completed tasks. Implicit conversions from values and errors obey the same rules. Factories reject null values and null errors.
 
-Observing or operating on `default(Rail)` or `default(RailFor<T>)` throws `InvalidOperationException`. This is a programming error and cannot be recovered as a domain failure. `Bind`, `Check` and `RecoverWith` also reject uninitialized callback results before returning them.
+Observing or composing `default(Rail)` or `default(RailFor<T>)` throws `InvalidOperationException`. Equality and hashing are exceptions to this validation rule, as described below. An uninitialized rail is a programming error and cannot be recovered as a domain failure. `Bind`, `Check` and `RecoverWith` also reject uninitialized callback results before returning them.
 
 ## Observation
 
@@ -23,7 +23,14 @@ Observing or operating on `default(Rail)` or `default(RailFor<T>)` throws `Inval
 
 `TryUnwrap` returns `true` on success, exposing the value for typed rails and a null error. On failure it returns `false`, exposing the original non-null error and a default value where applicable. Nullability annotations associate successful extraction with non-null reference values and failed extraction with a non-null error.
 
-`Match` invokes exactly one callback. The successful callback receives the value for typed rails; the failed callback receives the original error.
+`Match` invokes exactly one callback. The successful callback receives the value for typed rails; the failed callback receives the original error. The result is a plain value and may be null, including nullable reference and value types. Operations that construct successful `RailFor<T>` values still require non-null payloads.
+
+Callbacks are required to be non-null. Rail operations do not eagerly validate
+callback arguments: a skipped callback is not dereferenced, while invoking a null
+callback throws `NullReferenceException`. `Match` dereferences only the selected
+alternative; `Ensure` factories and `TapIf` actions are also skipped when their
+preceding condition does not select them. Callers should supply valid delegates
+on every path rather than use this behavior as null validation.
 
 There is no `Outcome` hierarchy or semantic success object in this development line. No `Deconstruct` is provided: a void deconstruction cannot express the same conditional nullability guarantee as `TryUnwrap`.
 
@@ -65,12 +72,20 @@ the error object. It does not recover failures; observer exceptions propagate.
 
 - Task extensions return `Task`; ValueTask extensions return `ValueTask`.
 - Sources are awaited before inspecting their rail. Applicable asynchronous callbacks are awaited once before returning the result.
+- Null callback failures occur after the source completes and are exposed by awaiting the returned Task/ValueTask. A faulted or canceled source propagates before any callback is invoked; these wrappers do not perform synchronous callback validation at entry.
 - ValueTask sources and callback results are consumed once, including sources backed by `IValueTaskSource<T>`.
 - Callbacks use the same asynchronous family as their source. The existing typed Task-to-ValueTask binding bridge is named `BindValueTaskAsync` and returns `Task`, avoiding ambiguity for `BindAsync(async ...)` lambdas.
 - `RecoverAsync` produces a replacement value for a typed rail. `RecoverWithAsync` returns a fallback rail for either shape.
 - `EnsureAsync` awaits its source before applying the synchronous predicate and error factory. `TapErrorAsync` supports synchronous observers and same-family asynchronous observers; failure observers are awaited before returning the original rail.
 - Task exceptions and cancellation propagate; they are not converted into `Error`.
 - Converting families requires an explicit boundary. A mismatched awaitable can otherwise be wrapped as a mapped value or discarded by an `Action`; keep compiler warnings enabled.
+
+`MatchAsync` awaits only its source. Its callbacks are synchronous and their
+selected result may be null. If that result is itself a Task or ValueTask, it
+remains a value: for example, a Task-returning callback produces
+`Task<Task<TResult>>` from a Task source. Await the returned inner operation
+explicitly when that is intended. See the [async operation matrix](async-operations.md)
+for the available callback and return families.
 
 ## LINQ and sequences
 
@@ -90,6 +105,13 @@ An empty `Combine` succeeds with an empty list. Early failure disposes the enume
 ## Equality and laws
 
 Equality compares control state and domain errors using their record equality. Successful typed rails also compare values using `EqualityComparer<T>.Default`. Failure equality ignores the unused value. Hashes use the same components. Different concrete error record types remain unequal even with matching fields.
+
+`default(Rail)` equals only another `default(Rail)`; a default `RailFor<T>` equals
+only another default of that same constructed type. They differ from successful
+and failed rails in both operand orders. `Equals`, `GetHashCode`, `==` and `!=`
+accept these default states, including as dictionary keys. This does not make
+them valid operation results: state observation, extraction, `Match`, conversion
+and composition still reject them.
 
 For valid rails and pure callbacks:
 
