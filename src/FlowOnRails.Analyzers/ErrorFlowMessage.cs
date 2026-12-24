@@ -67,8 +67,12 @@ internal static class ErrorFlowMessage
             message.Append("No normal result was identified for this ").Append(subject).Append(" in the supported flow.");
         else if (hasNamedErrors)
         {
-            message.Append("This ").Append(subject).Append(" may return errors:\n\n");
-            AppendNamespace(message, namespaceTree, 0);
+            message.Append("This ").Append(subject).Append(" may return errors:");
+
+            if (namespaceTree.Children.Count == 0)
+                message.Append(' ').Append(string.Join(", ", namespaceTree.Errors)).Append('.');
+            else
+                AppendNamespace(message, namespaceTree, 0);
         }
         else
             message.Append(returnedValue.Errors.IsOpen
@@ -76,29 +80,29 @@ internal static class ErrorFlowMessage
                 : "No returned errors were identified for this ").Append(subject).Append('.');
 
         if (returnedValue.Errors.IsOpen)
-            message.Append(hasNamedErrors ? "\n" : "\n\n").Append("Other error types may be returned.");
+            message.Append("\nOther error types may be returned.");
         else if (hasNamedErrors)
             message.Append("\nNo additional error types were found in the supported flow.");
 
         if (unknownAlternatives.Count > 0)
         {
-            message.Append("\n\nUnknown error alternatives:");
+            message.Append("\nUnknown error alternatives:");
 
             foreach (var alternative in unknownAlternatives)
                 message.Append("\n    ").Append(alternative);
         }
 
         if (result.UnresolvedConditions)
-            message.Append("\n\nSome conditions could not be determined, so the list of possible errors may be broader than necessary.");
+            message.Append("\nSome conditions could not be determined, so the list of possible errors may be broader than necessary.");
 
         if (returnedValue.MayBeInvalid)
             message.Append(returnedValue.MaySucceed || !returnedValue.Errors.IsEmpty
-                ? "\n\nAn uninitialized rail may also be returned."
-                : "\n\nAn uninitialized rail may be returned.");
+                ? "\nAn uninitialized rail may also be returned."
+                : "\nAn uninitialized rail may be returned.");
 
         if (!result.Limitations.IsEmpty)
         {
-            message.Append("\n\nAnalysis limits:");
+            message.Append("\nAnalysis limits:");
 
             foreach (var limitation in result.Limitations.Select(detail => detail.Message).Distinct()
                          .OrderBy(messageText => messageText, StringComparer.Ordinal))
@@ -114,7 +118,7 @@ internal static class ErrorFlowMessage
     private static void AppendNamespace(StringBuilder message, NamespaceNode node, int indentation)
     {
         foreach (var errorName in node.Errors)
-            message.Append(' ', indentation).Append(errorName).Append('\n');
+            message.Append('\n').Append(' ', indentation).Append(errorName);
 
         foreach (var child in node.Children)
         {
@@ -128,7 +132,7 @@ internal static class ErrorFlowMessage
                 childNode = descendant.Value;
             }
 
-            message.Append(' ', indentation).Append(namespaceName).Append(":\n");
+            message.Append('\n').Append(' ', indentation).Append(namespaceName).Append(':');
             AppendNamespace(message, childNode, indentation + 4);
         }
     }

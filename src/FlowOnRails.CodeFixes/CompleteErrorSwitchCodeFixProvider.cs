@@ -39,7 +39,7 @@ public sealed class CompleteErrorSwitchCodeFixProvider : CodeFixProvider
             return;
 
         context.RegisterCodeFix(CodeAction.Create(
-            "Add cases for known errors (keep other cases)",
+            "Add known error cases with bodies to implement (keep other cases)",
             cancellation => AddCasesAsync(context.Document, switchNode, knownTypes, model, cancellation),
             nameof(CompleteErrorSwitchCodeFixProvider)), context.Diagnostics);
     }

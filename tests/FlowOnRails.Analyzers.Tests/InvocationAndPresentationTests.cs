@@ -76,19 +76,28 @@ public partial class ErrorFlowAnalyzerTests
 
         Assert.Equal("""
             This method may return errors:
-
             Company.Product.IdeLab:
                 Contracts:
                     AccessDenied
                     UserNotFound
                 Services:
                     DatabaseUnavailable
-
             No additional error types were found in the supported flow.
-
             Some conditions could not be determined, so the list of possible errors may be broader than necessary.
             """, diagnostic.GetMessage().ReplaceLineEndings("\n"));
         Assert.DoesNotContain("Subject", diagnostic.GetMessage());
+    }
+
+    [Fact]
+    public async Task Message_ShowsGlobalErrorNamesInTheFirstLineAndKeepsAnalysisCautions()
+    {
+        var diagnostic = Assert.Single(await Analyze("return flag ? new A() : new B();"));
+        var message = diagnostic.GetMessage();
+
+        Assert.StartsWith("This method may return errors: A, B.\n", message);
+        Assert.Contains("No additional error types were found in the supported flow.", message);
+        Assert.Contains("Some conditions could not be determined", message);
+        Assert.DoesNotContain("\n\n", message);
     }
 
     [Fact]
