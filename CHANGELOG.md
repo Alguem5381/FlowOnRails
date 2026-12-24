@@ -2,25 +2,58 @@
 
 ## [Unreleased]
 
-### Added
-
-- `WithErrorVisibility` for Minimal API endpoints and nested route groups, with endpoint-to-global precedence and independent immutable configuration snapshots.
-
-- Initial `FlowOnRails.AspNetCore` integration with tree-based error visibility, ancestor projection candidates, exact-controller overrides, validated immutable configuration and ASP.NET endpoint metadata integration.
-- Exact HTTP mappings, generated automatic property projectors, manual extensions, request-aware generic problems and native HTTP/MVC result adapters.
-- `FlowOnRails.AspNetCore` 0.1.0 packaging with the source generator included, public usage documentation and independent `aspnetcore/v<version>` release tags. Package consumption is validated through isolated consumers; satellite releases also verify the published base dependency before upload.
-
-- `TapError` and Task/ValueTask `TapErrorAsync` to observe the original error on failure while preserving the rail. Asynchronous observers are awaited.
-- Lazy `Ensure` / `EnsureAsync` error-factory overloads, allowing errors to include the current value and creating them only when the predicate fails.
-
-- `CheckAsync` on Task and ValueTask sources with or without a value. Checks accept synchronous rails or awaitable rails from the source family and preserve the original value on success.
+## [FlowOnRails 0.5.0 / FlowOnRails.Analysis 0.5.0 / FlowOnRails.AspNetCore 0.3.0] - 2026-12-23
 
 ### Changed
 
-- Organized the unpublished ASP.NET visibility implementation into configuration, rules, resolution and integration. Role-based names such as `PolicyBuilder`, `RuleScope`, `ErrorPolicy` and `RuleIndex` replace repeated `Visibility*` prefixes. Shared configuration uses `builder.Global`; selection and conflict checks use explicit cases rather than enum ordering.
-- Visibility resolution uses frozen indexes by scope and error root, avoiding full rule scans and sorting during requests.
+- Compact error-flow messages while preserving analysis cautions, and make the switch action explicit about generated bodies that need implementation.
+- Skip summary partitions for unused by-value parameters when no nested functions can capture them; retain semantic invalidation across compilation changes.
+- Clarify VS Code diagnostic presentation, full-solution HTTP analysis, local analyzer references and the single-catalog registration contract.
 
-- Internal error access is described by `MemberNotNullWhen` on state properties, removing null-forgiving operators after state checks while retaining runtime validation.
+- Share warnings-as-errors configuration, align editor preferences and validate release branches in CI; record diagnostic history against existing release tags.
+- Document the abstract flow domain and binary summary schemas, and distinguish current usage guides from historical release notes.
+
+- `Match` and `MatchAsync` allow nullable callback results across typed and untyped rails; operations constructing successful rails retain non-null payload constraints.
+- Equality and hashing accept uninitialized rails: defaults equal only defaults of the same constructed type and differ from valid rails. Observation, conversion and composition still reject defaults.
+- Make the base package the sole owner of the Analysis compiler asset; the ASP.NET package uses that transitive engine instead of embedding another copy. Package verification supports an unchanged HTTP package with an alternate base artifact.
+- Record public API baselines and an asynchronous operation matrix, and clarify skipped/null callbacks and discovery without a translation.
+- Separate HTTP visibility resolution from syntax reading using immutable scope snapshots, compare coverage with runtime decisions, and replace enum-based precedence with explicit rule selection.
+- Use an explicit internal operator catalog, named analysis limits and one shared query per body for switch diagnostics; propagate HTTP inspection cancellation and detect cyclic route aliases.
+
+- Delay semantic binding in the error-flow summary generator until analysis is enabled; keep summary attributes available in reference assemblies and IDE project references.
+- Compare HTTP generator diagnostics structurally and resolve their source locations against the current compilation, avoiding retained diagnostic objects in incremental models.
+
+### Fixed
+
+- Invalidate tracked callback state for implicit user code in compound operators, increments, setters and event accessors instead of omitting possible failures.
+- Preserve captured assignment destinations across conditional expressions, including writes to `out` parameters and mutations while evaluating the right-hand side.
+- Model `OkAsync` and `FailAsync` consistently with their synchronous factories.
+- Propagate metadata-query cancellation through indexing and recursive decoding without caching incomplete indexes.
+- Locate invalid HTTP status diagnostics on the attribute argument, including named constants.
+- Correct the type-parameter naming rule and the documented HTTP behavior of uninitialized rails.
+
+- Preserve declared non-null payload constraints in ValueTask extension metadata across SDK 10 and SDK 11, including direct static calls.
+
+- Run HTTP integration requests through an in-memory server, avoiding listening ports and proxy-dependent behavior; keep packaged Kestrel smoke requests independent of proxies.
+- Make callback-result initialization checks explicit and encapsulate per-invocation explanation scopes without changing the Rail contract.
+
+- Analyze method bodies independently of optional parameter initializers, preserving declaration and call summaries and reporting calls from every operation block.
+- Keep HTTP endpoint checks running when an external handler or helper exposes source from another compilation; unavailable external endpoint bodies retain `FORHTTP010`.
+- Reject inconsistent parameter-output arrays across metadata summary alternatives, including unselected alternatives, with an open `MetadataInvalid` result.
+- Follow Rail query expressions lowered to `Select` and `SelectMany`, preserving failure propagation and applicable callback paths.
+- Preserve whole-error pattern designations in supported composite and recursive patterns, and filter exact error types through interface patterns without closing open families.
+- Resolve switch editor actions within their own local-function or lambda body, and avoid unsupported-operator notices for ordinary Rail object members.
+- Join flow observations sharing a source span instead of failing while collecting call diagnostics.
+- Resolve HTTP handlers and configuration arguments by their bound parameters, including reordered named arguments; recognize conversions returned from switch arms without treating conditions or guards as returns.
+- Preserve endpoint visibility through native ASP.NET Core `RequireCors` and `RequireRateLimiting` conventions.
+- Preserve nullable `MatchAsync` results in static calls as well as extension calls, and keep awaitables returned as generic callback values distinct from callbacks that the wrapper awaits.
+
+### Migration
+
+- Default rails can be compared and hashed, but observation and composition still throw. Update code that expected equality itself to throw.
+- `Match` results may be nullable; consumers should handle null results when their callbacks can return null. Value-producing operations still reject null payloads.
+- Update FlowOnRails.AspNetCore to 0.3.0 together with FlowOnRails 0.5.0. This combination installs the compiler Analysis engine only once; older satellite packages have their own embedded engine.
+- Direct static calls to corrected ValueTask methods can now report nullability warnings that match their existing runtime checks.
 
 ## [FlowOnRails 0.4.0 / FlowOnRails.Analysis 0.4.0 / FlowOnRails.AspNetCore 0.2.0] - 2026-11-16
 
