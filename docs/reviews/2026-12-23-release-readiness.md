@@ -1,5 +1,8 @@
 # Preparação da release — 23/12/2026
 
+Este documento registra a preparação local. O estado efetivo das releases e dos
+envios ao NuGet está no [relatório de publicação](2026-12-23-publication.md).
+
 ## Versões e migração
 
 A branch `release/0.5.0` parte da `main` publicada

@@ -1,0 +1,85 @@
+{
+  "releases": [
+    {
+      "id": 495508306,
+      "name": "FlowOnRails 0.5.0",
+      "tag": "v0.5.0",
+      "url": "https://github.com/Alguem5381/FlowOnRails/releases/tag/v0.5.0",
+      "published_at": "2026-12-24T02:10:14Z",
+      "body_verified": true
+    },
+    {
+      "id": 495516353,
+      "name": "FlowOnRails.AspNetCore 0.3.0",
+      "tag": "aspnetcore/v0.3.0",
+      "url": "https://github.com/Alguem5381/FlowOnRails/releases/tag/aspnetcore/v0.3.0",
+      "published_at": "2026-12-24T02:20:13Z",
+      "body_verified": true
+    },
+    {
+      "id": 495510064,
+      "name": "FlowOnRails.Analysis 0.5.0",
+      "tag": "analysis/v0.5.0",
+      "url": "https://github.com/Alguem5381/FlowOnRails/releases/tag/analysis/v0.5.0",
+      "published_at": "2026-12-24T02:12:29Z",
+      "body_verified": true
+    }
+  ],
+  "runs": [
+    {
+      "id": 51490483594,
+      "url": "https://github.com/Alguem5381/FlowOnRails/actions/runs/51490483594",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 51489315654,
+      "url": "https://github.com/Alguem5381/FlowOnRails/actions/runs/51489315654",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 51488973278,
+      "url": "https://github.com/Alguem5381/FlowOnRails/actions/runs/51488973278",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "source_commit": "bd805650db69ab81c3dc44cd30e9e5878cef539c",
+  "documentation_commit": "571a20efc0fbe917588397329e80447f062dc873",
+  "nuget": {
+    "base": {
+      "version": "0.5.0",
+      "push_accepted_at": "2026-12-24T02:13:40.0886382Z",
+      "state": "Validating",
+      "confirmed_in_owner_browser_at": "2026-12-24T02:43:30Z"
+    },
+    "analysis": {
+      "version": "0.5.0",
+      "push_accepted_at": "2026-12-24T02:16:21.5490363Z",
+      "state": "Awaiting validation and indexing",
+      "confirmed_in_owner_browser_at": "2026-12-24T02:29:00Z"
+    },
+    "aspnetcore": {
+      "version": "0.3.0",
+      "state": "Waiting for public base dependency",
+      "failed_run": 51490483594,
+      "failed_job": 159124811516,
+      "failure": "NU1102: public feed does not yet contain FlowOnRails >= 0.5.0",
+      "preceding_checks": "Build, .NET 10 and .NET 11 tests, packaging and all isolated/runtime-async consumers passed"
+    }
+  },
+  "checked_at": "2026-12-24T02:43:36Z",
+  "publication_complete": false,
+  "public_availability": {
+    "checked_at": "2026-12-24T02:43:23.970349+00:00",
+    "manifest_http_status": {
+      "FlowOnRails/0.5.0": 404,
+      "FlowOnRails.Analysis/0.5.0": 404
+    }
+  },
+  "pending_actions": [
+    "Wait for public FlowOnRails 0.5.0 availability before retrying the failed ASP.NET Core workflow job.",
+    "Confirm all three public packages and inspect their contents and shared Analysis assembly."
+  ]
+}
