@@ -24,12 +24,26 @@ internal static class SummaryBuilder
     {
         var summary = MethodFlowAnalysis.Analyze(symbols, bodies, graph, method, cancellationToken);
 
-        if (graph.Blocks.Length > 128 || method.Parameters.IsEmpty)
+        if (graph.Blocks.Length > AnalysisLimits.GuardedGraphBlocks || method.Parameters.IsEmpty)
             return summary;
 
-        var testedTypes = graph.Blocks.SelectMany(block => block.BranchValue is { } branch
+        var operations = graph.Blocks.SelectMany(block => block.BranchValue is { } branch
                 ? block.Operations.Add(branch) : block.Operations)
-            .SelectMany(operation => operation.DescendantsAndSelf())
+            .SelectMany(operation => operation.DescendantsAndSelf());
+        var referencedParameters = new HashSet<IParameterSymbol>(SymbolEqualityComparer.Default);
+        var hasNestedFunctions = !graph.LocalFunctions.IsEmpty;
+
+        foreach (var operation in operations)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (operation is IParameterReferenceOperation reference)
+                referencedParameters.Add(reference.Parameter);
+            else if (operation is IFlowAnonymousFunctionOperation or IAnonymousFunctionOperation or ILocalFunctionOperation)
+                hasNestedFunctions = true;
+        }
+
+        var testedTypes = operations
             .Select(operation => operation switch
             {
                 ITypePatternOperation pattern => pattern.MatchedType,
@@ -46,7 +60,11 @@ internal static class SummaryBuilder
 
         foreach (var parameter in method.Parameters)
         {
-            if (parameter.RefKind == RefKind.Out)
+            // An unreferenced by-value input cannot affect this body. Captures
+            // can live outside the CFG's children, so nested functions retain the
+            // complete partitioning. By-reference inputs also retain their rules.
+            if (parameter.RefKind == RefKind.Out
+                || parameter.RefKind == RefKind.None && !hasNestedFunctions && !referencedParameters.Contains(parameter))
                 continue;
 
             var unknown = symbols.Unknown(parameter.Type);
@@ -71,7 +89,7 @@ internal static class SummaryBuilder
                 alternatives.Add(FlowValue.Null);
             }
 
-            if (alternatives.Count < 2 || inputs.Count * alternatives.Count > 16)
+            if (alternatives.Count < 2 || inputs.Count * alternatives.Count > AnalysisLimits.GuardedAlternatives)
                 continue;
 
             inputs = inputs.SelectMany(input => alternatives.Select(value => input.SetItem(parameter.Ordinal, value))).ToList();

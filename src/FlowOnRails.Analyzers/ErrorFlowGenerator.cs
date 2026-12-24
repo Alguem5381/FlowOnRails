@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Text;
 
 using FlowOnRails.Analysis.Internal;
@@ -13,25 +14,41 @@ public sealed class ErrorFlowGenerator : IIncrementalGenerator
 {
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var methods = context.SyntaxProvider.CreateSyntaxProvider(
+        var declarations = context.SyntaxProvider.CreateSyntaxProvider(
             static (node, _) => node is MethodDeclarationSyntax or PropertyDeclarationSyntax or IndexerDeclarationSyntax,
-            static (syntaxContext, cancellationToken) =>
-                syntaxContext.SemanticModel.GetDeclaredSymbol(syntaxContext.Node, cancellationToken) switch
-                {
-                    IMethodSymbol method => method,
-                    IPropertySymbol property => property.GetMethod,
-                    _ => null
-                }
+            static (syntaxContext, _) => syntaxContext.Node
         ).Collect();
-        var inputs = context.CompilationProvider.Combine(context.AnalyzerConfigOptionsProvider).Combine(methods);
+        var enabled = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
+            options.GlobalOptions.TryGetValue("build_property.FlowOnRailsEnableFlowAnalysis", out var value)
+            && string.Equals(value, "true", System.StringComparison.OrdinalIgnoreCase));
+        var methods = context.CompilationProvider.Combine(enabled).Combine(declarations)
+            .SelectMany(static (input, _) => input.Left.Right ? ImmutableArray.Create(input) : [])
+            .Select(static (input, cancellationToken) =>
+            {
+                var ((compilation, _), nodes) = input;
+                var declaredMethods = ImmutableArray.CreateBuilder<IMethodSymbol?>();
 
-        context.RegisterSourceOutput(inputs, static (productionContext, input) =>
+                foreach (var node in nodes)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var model = compilation.GetSemanticModel(node.SyntaxTree);
+                    declaredMethods.Add(model.GetDeclaredSymbol(node, cancellationToken) switch
+                    {
+                        IMethodSymbol method => method,
+                        IPropertySymbol property => property.GetMethod,
+                        _ => null
+                    });
+                }
+
+                return (Compilation: compilation, Methods: declaredMethods.ToImmutable());
+            })
+            .WithTrackingName("SummaryMethods");
+
+        // Assembly summaries must remain in reference assemblies and IDE project
+        // references, even when a host skips implementation-only outputs.
+        context.RegisterSourceOutput(methods, static (productionContext, input) =>
         {
-            var ((compilation, options), declaredMethods) = input;
-
-            if (!options.GlobalOptions.TryGetValue("build_property.FlowOnRailsEnableFlowAnalysis", out var enabled)
-                || !string.Equals(enabled, "true", System.StringComparison.OrdinalIgnoreCase))
-                return;
+            var (compilation, declaredMethods) = input;
 
             var symbols = LibrarySymbols.Create(compilation);
 
