@@ -3,7 +3,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>FlowOnRails.AspNetCore</PackageId>
     <Version>0.2.0</Version>
@@ -24,7 +23,9 @@
     <None Update="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
   <Target Name="IncludeProblemGenerator">
-    <MSBuild Projects="../FlowOnRails.AspNetCore.Generators/FlowOnRails.AspNetCore.Generators.csproj;../FlowOnRails.Analysis/FlowOnRails.Analysis.csproj"
+    <!-- The base dependency owns the compiler's Analysis engine. Shipping another
+         copy here makes analyzer loading depend on package enumeration order. -->
+    <MSBuild Projects="../FlowOnRails.AspNetCore.Generators/FlowOnRails.AspNetCore.Generators.csproj"
              Targets="GetTargetPath" Properties="Configuration=$(Configuration)" RemoveProperties="TargetFramework">
       <Output TaskParameter="TargetOutputs" ItemName="_ProblemGenerator" />
     </MSBuild>

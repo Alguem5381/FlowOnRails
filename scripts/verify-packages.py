@@ -49,23 +49,43 @@ def inspect_packages(directory):
                 require(dependencies == {"Microsoft.CodeAnalysis.CSharp"}, "The tooling API must declare its Roslyn dependency.")
             elif package == "FlowOnRails.AspNetCore":
                 expected_dlls.add("analyzers/dotnet/cs/FlowOnRails.AspNetCore.Generators.dll")
-                expected_dlls.add("analyzers/dotnet/cs/FlowOnRails.Analysis.dll")
                 require(dependencies == {"FlowOnRails"}, "The satellite must depend only on the base package.")
                 frameworks = {item.attrib["name"] for item in metadata.findall(".//{*}frameworkReference")}
                 require("Microsoft.AspNetCore.App" in frameworks, "The ASP.NET Core framework reference is missing.")
 
             require(dlls == expected_dlls, f"Unexpected assemblies in {path.name}: {dlls}.")
-            analysis_path = ("lib/netstandard2.0/FlowOnRails.Analysis.dll" if package == "FlowOnRails.Analysis"
-                             else "analyzers/dotnet/cs/FlowOnRails.Analysis.dll")
-            analysis_assemblies[package] = archive.read(analysis_path)
+            if package != "FlowOnRails.AspNetCore":
+                analysis_path = ("lib/netstandard2.0/FlowOnRails.Analysis.dll" if package == "FlowOnRails.Analysis"
+                                 else "analyzers/dotnet/cs/FlowOnRails.Analysis.dll")
+                analysis_assemblies[package] = archive.read(analysis_path)
             print(f"Validated contents of {path.name}.", flush=True)
 
     require(set(versions) == {"FlowOnRails", "FlowOnRails.AspNetCore", "FlowOnRails.Analysis"}, "Pack all three projects before verification.")
 
     require(len(set(analysis_assemblies.values())) == 1,
-            "All three packages must ship the same Analysis assembly to avoid analyzer loader conflicts.")
+            "The standalone API and base package must ship the same Analysis build in a release set.")
 
     return versions
+
+
+def prepare_base_override(directory, base_package, destination):
+    """Replace only the base package, preserving the satellite's original binary."""
+    with zipfile.ZipFile(base_package) as archive:
+        manifest = next(name for name in archive.namelist() if name.endswith(".nuspec"))
+        metadata = ET.fromstring(archive.read(manifest)).find("{*}metadata")
+        require(metadata.findtext("{*}id") == "FlowOnRails", "The base override must be a FlowOnRails package.")
+        version = metadata.findtext("{*}version")
+        require(base_package.name == f"FlowOnRails.{version}.nupkg", "Unexpected base override file name.")
+        require("analyzers/dotnet/cs/FlowOnRails.Analysis.dll" in archive.namelist(),
+                "The base override must supply the compiler's Analysis engine.")
+
+    destination.mkdir()
+    for package in directory.glob("*.nupkg"):
+        if not package.name.startswith("FlowOnRails.AspNetCore.") and not package.name.startswith("FlowOnRails.Analysis."):
+            continue
+        shutil.copyfile(package, destination / package.name)
+    shutil.copyfile(base_package, destination / base_package.name)
+    return version
 
 
 def write_sources(path, directory, published_base, dependency_feed=None):
@@ -111,6 +131,13 @@ def verify_consumer(root, scratch, fixture, version_property, version, config, b
     subprocess.run(["dotnet", "restore", str(project), "--configfile", str(config),
                     "--packages", str(scratch / "packages"), "--no-http-cache", *properties],
                    cwd=scratch, check=True, timeout=180)
+    if fixture == "AspNetCoreConsumer":
+        assets = json.loads((consumer / "obj" / "project.assets.json").read_text())
+        engines = [(name, path) for name, library in assets["libraries"].items()
+                   for path in library.get("files", [])
+                   if path == "analyzers/dotnet/cs/FlowOnRails.Analysis.dll"]
+        require(len(engines) == 1 and engines[0][0] == f"FlowOnRails/{base_version}",
+                f"The base dependency must own the only analyzer engine; found {engines}.")
     build = ["dotnet", "build", str(project), "-c", "Release", "--no-restore", "-m:1", "-warnaserror",
              "/nodeReuse:false", "-p:UseSharedCompilation=false", *properties]
     if fixture == "AnalyzerConsumer":
@@ -205,6 +232,8 @@ def main():
     parser.add_argument("directory", type=Path, help="Directory containing the three .nupkg files")
     parser.add_argument("--published-base", action="store_true",
                         help="Restore the base dependency of consumers exclusively from nuget.org")
+    parser.add_argument("--base-package", type=Path,
+                        help="Test the unchanged satellite against another base .nupkg in an isolated feed")
     parser.add_argument("--tooling-dependency-feed", default="https://api.nuget.org/v3/index.json",
                         help="NuGet source for Roslyn dependencies of the tooling API consumer")
     parser.add_argument("--framework", action="append", choices=("net10.0", "net11.0"),
@@ -214,12 +243,18 @@ def main():
     args = parser.parse_args()
     directory = args.directory.resolve(strict=True)
     versions = inspect_packages(directory)
+    require(not (args.published_base and args.base_package),
+            "Choose either a published base dependency or a local base override.")
     root = Path(__file__).resolve().parents[1]
     frameworks = list(dict.fromkeys(args.framework or ["net10.0"]))
     require(not args.runtime_async or frameworks == ["net11.0"],
             "Runtime async verification requires only --framework net11.0.")
 
     with tempfile.TemporaryDirectory(prefix="flowonrails-packages-") as temporary:
+        if args.base_package:
+            override = Path(temporary) / "feed"
+            versions["FlowOnRails"] = prepare_base_override(directory, args.base_package.resolve(strict=True), override)
+            directory = override
         for framework in frameworks:
             scratch = Path(temporary) / framework
             scratch.mkdir()
@@ -230,23 +265,25 @@ def main():
             config = scratch / "NuGet.Config"
             write_sources(config, directory, args.published_base)
 
-            if not args.published_base:
+            if not args.published_base and not args.base_package:
                 verify_consumer(root, scratch, "CoreConsumer", "FlowOnRailsVersion",
                                 versions["FlowOnRails"], config, versions["FlowOnRails"], framework, args.runtime_async)
 
             verify_consumer(root, scratch, "AspNetCoreConsumer", "FlowOnRailsAspNetCoreVersion",
                             versions["FlowOnRails.AspNetCore"], config, versions["FlowOnRails"], framework, args.runtime_async)
 
-            verify_consumer(root, scratch, "AnalyzerConsumer", "FlowOnRailsVersion",
-                            versions["FlowOnRails"], config, versions["FlowOnRails"], framework, args.runtime_async)
+            if not args.base_package:
+                verify_consumer(root, scratch, "AnalyzerConsumer", "FlowOnRailsVersion",
+                                versions["FlowOnRails"], config, versions["FlowOnRails"], framework, args.runtime_async)
 
-            if not args.published_base:
+            if not args.published_base and not args.base_package:
                 tooling_config = scratch / "Tooling.NuGet.Config"
                 write_sources(tooling_config, directory, False, args.tooling_dependency_feed)
                 verify_consumer(root, scratch, "AnalysisConsumer", "FlowOnRailsAnalysisVersion",
                                 versions["FlowOnRails.Analysis"], tooling_config, versions["FlowOnRails"], framework, args.runtime_async)
 
-    mode = "published base dependency" if args.published_base else "local packages"
+    mode = (f"base override {versions['FlowOnRails']}" if args.base_package
+            else "published base dependency" if args.published_base else "local packages")
     print(f"Package verification passed ({mode}).")
 
 

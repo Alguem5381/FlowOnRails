@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="FlowOnRails.AspNetCore" Version="$(FlowOnRailsAspNetCoreVersion)" />
+    <PackageReference Include="FlowOnRails" Version="$(FlowOnRailsVersion)" />
     <ProjectReference Include="Producer/Producer.csproj" />
     <Compile Remove="Producer/**/*.cs" />
   </ItemGroup>

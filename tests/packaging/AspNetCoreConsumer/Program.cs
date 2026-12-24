@@ -38,7 +38,10 @@ app.MapGet("/external", () => HttpProducer.Handlers.Read().ToHttpResult(() => Re
 try
 {
     await app.StartAsync();
-    using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+    using var client = new HttpClient(new SocketsHttpHandler { UseProxy = false })
+    {
+        BaseAddress = new Uri(app.Urls.Single())
+    };
     using var ok = await client.GetAsync("/ok");
     var payload = await ok.Content.ReadFromJsonAsync<JsonElement>();
     Require(ok.StatusCode == HttpStatusCode.OK && payload.GetProperty("id").GetInt32() == 42,
